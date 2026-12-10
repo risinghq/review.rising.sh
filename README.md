@@ -17,8 +17,9 @@ Licence: Apache 2.0. Every review is published under it.
 - Each chunk has a status: `disputed` (two machine readings differ), `blurry`,
   `machine`, or `checked`. The queue serves them in that order.
 - A chunk becomes `checked` when two different reviewers submit the same text
-  after normalisation (`src/text.ts`). Agreement of the machine readings is not
-  accuracy, so no chunk starts `checked`.
+  after normalisation (`src/text.ts`), or when the maintainers send a text
+  compared with the scan (see [Check a source](#check-a-source)). Agreement of
+  the machine readings is not accuracy, so no chunk starts `checked`.
 - A reviewer is limited to `REVIEWS_PER_MINUTE` reviews.
 - An hourly cron (`src/export.ts`) opens one pull request on `TARGET_REPO` with
   every chunk whose status differs from the one last exported
@@ -64,3 +65,15 @@ must list `https://review.rising.sh/auth/<provider>/callback`.
 Chunks come from the transcription pipeline. Insert them into `chunks` with
 status `machine`, `disputed` or `blurry`, and upload each scan to the R2 bucket
 `review-scans` as `<source>/pXX-cYY.png`.
+
+## Check a source
+
+```sh
+bun scripts/check.ts DIR/landi-01 --dry-run
+bun scripts/check.ts DIR/landi-01
+```
+
+The folder holds one `pXX-cYY.md` per chunk with its final text, in Markdown
+with LaTeX formulas. The script marks those chunks `checked` and names `Bot` as
+the reviewer. A chunk that two people checked keeps their text. Run it again
+with a corrected file to publish the correction.

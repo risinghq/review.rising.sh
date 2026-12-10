@@ -38,7 +38,8 @@ CREATE TABLE chunks (
 
 -- A review is a person's final text for a chunk. `choice` records whether they
 -- took pass A, pass B or typed their own. A chunk becomes `checked` when two
--- different people submit the same normalised text.
+-- different people submit the same normalised text. The user `bot`, which has
+-- no identity, checks a chunk alone (scripts/bot.ts).
 CREATE TABLE reviews (
   chunk_id TEXT NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
   user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
