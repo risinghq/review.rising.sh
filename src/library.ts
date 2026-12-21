@@ -1,33 +1,5 @@
 import { OPEN } from "./review.ts";
-
-export interface Source {
-  id: string;
-  course: string;
-  title: string;
-  author: string;
-  url: string;
-  licence: string | null;
-  published: number;
-}
-
-export interface SourceCounts extends Source {
-  total: number;
-  checked: number;
-  open: number;
-  mine: number;
-}
-
-export interface ReadChunk {
-  id: string;
-  page: number;
-  status: string;
-  text: string;
-  alt: string | null;
-  proposal: string | null;
-  width: number | null;
-  height: number | null;
-  mine: string | null;
-}
+import type { ReadChunk, Source, SourceCounts } from "./types.ts";
 
 const SOURCE = "s.id, s.course, s.title, s.author, s.url, s.licence, s.published";
 

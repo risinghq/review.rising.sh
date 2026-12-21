@@ -1,20 +1,10 @@
 import { sameText } from "./text.ts";
+import type { QueuedChunk } from "./types.ts";
 
 export const MAX_TEXT_CHARS = 4000;
 export const AGREEING_REVIEWS = 2;
 // The scripted account of scripts/bot.ts. Its text does not count as a person's.
 export const BOT_ID = "bot";
-
-export interface QueuedChunk {
-  id: string;
-  source: string;
-  page: number;
-  status: string;
-  text: string;
-  alt: string | null;
-  width: number | null;
-  height: number | null;
-}
 
 // A chunk waits for review until it is checked, and again when someone sends a
 // different text for it.

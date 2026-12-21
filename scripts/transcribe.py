@@ -175,7 +175,8 @@ def do_page(pdf: Path, source: str, subject: str, page: int, out: Path) -> int:
         crop = img.crop((0, max(top - PAD_PX, 0), img.width, min(bottom + PAD_PX, img.height)))
         crop.save(png)
         a, b = read(png, subject, context), read(png, subject, "")
-        if is_page_number(a) and is_page_number(b):
+        # Pass A can invent text for a lone page number from its context.
+        if is_page_number(b):
             png.unlink()
             continue
         context = a[-CONTEXT_CHARS:]
