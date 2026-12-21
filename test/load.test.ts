@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { insertion, parseChunk } from "../scripts/chunk.ts";
+import { batches } from "../scripts/d1.ts";
 import { memoryD1 } from "./d1.ts";
 
 const machine = `---
@@ -48,6 +49,15 @@ describe("parseChunk", () => {
 
   it("refuses a file without front matter", () => {
     expect(() => parseChunk("landi-02", "p01-c01", "text only")).toThrow("no front matter");
+  });
+});
+
+describe("batches", () => {
+  it("keeps every statement in order within the byte limit", () => {
+    const statements = Array.from({ length: 50 }, (_, i) => ({ sql: "SELECT ?1, ?2", params: [i, "ẋ".repeat(i)] }));
+    const sent = batches(statements, 500);
+    expect(sent.every((batch) => Buffer.byteLength(batch) <= 500)).toBe(true);
+    expect(sent.flatMap((batch) => JSON.parse(batch))).toEqual(statements);
   });
 });
 
