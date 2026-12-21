@@ -1,9 +1,9 @@
 // Two reviews agree when their normalised texts are equal. The rule is that of
-// notes/caefisica.com/sources/transcribe.py: style commands, spacing, braces
-// and `$` do not count as a difference.
+// scripts/transcribe.py: style commands, spacing, braces and `$` do not count
+// as a difference.
 const NOISE = [
   "\\operatorname", "\\left", "\\right", "\\displaystyle", "\\mathrm", "\\text",
-  "\\,", "\;", "\\!", "\\quad", "\\qquad",
+  "\\,", "\\;", "\\!", "\\quad", "\\qquad",
 ];
 
 export function normalise(text: string): string {

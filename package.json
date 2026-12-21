@@ -8,10 +8,22 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261031.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/katex": "^0.16.8",
     "@types/node": "26.6.6",
     "cf": "^1.2.0",
+    "lightningcss": "^1.33.0",
     "typescript": "7.0.2",
+    "vite": "^8.4.5",
     "vitest": "5.0.5",
     "wrangler": "^4.176.0"
+  },
+  "dependencies": {
+    "@risinghq/ui": "^0.0.9",
+    "@solidjs/web": "^2.0.6",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
+    "katex": "^0.19.1",
+    "solid-js": "^2.0.6"
   }
 }

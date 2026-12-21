@@ -1,12 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The part of D1's API the Worker uses, over an in-memory SQLite with the real schema.
+const MIGRATIONS = join(import.meta.dirname, "../migrations");
+
+// The part of D1's API the Worker uses, over an in-memory SQLite with the real
+// schema and one published source, `s`.
 export function memoryD1(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
-  sqlite.exec(readFileSync(join(import.meta.dirname, "../src/schema.sql"), "utf8"));
+  for (const file of readdirSync(MIGRATIONS).sort()) sqlite.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
+  sqlite.exec("INSERT INTO sources VALUES ('s', 'Curso', 'Tema', 'Autora', 'https://example.org', 'Apache 2.0', 1, 100)");
   const statement = (sql: string, args: unknown[] = []) => ({
     bind: (...values: unknown[]) => statement(sql, values),
     first: async () => (sqlite.prepare(sql).get(...(args as never[])) as never) ?? null,

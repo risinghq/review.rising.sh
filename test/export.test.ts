@@ -114,6 +114,13 @@ describe("exportChanged", () => {
     expect(await exported()).toEqual(ids.map(() => "checked"));
   });
 
+  it("keeps a source with no settled licence on this site", async () => {
+    await db.prepare("UPDATE sources SET published = 0 WHERE id = 's'").run();
+    for (const id of ids) await chunk(id, "machine");
+    expect(await exportChanged(env(), 1)).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   it("leaves chunks unmarked when GitHub refuses", async () => {
     await chunk("s/p01-c01");
     await check("s/p01-c01");

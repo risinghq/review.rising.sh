@@ -24,7 +24,7 @@ const markExported = () => db.prepare("UPDATE chunks SET exported_status = statu
 beforeEach(async () => {
   db = memoryD1();
   const chunk = { source: "landi-01", page: 1, status: "disputed", text: "Tanné", alt: "Tome", sharpness: 1, agreement: 0.5 };
-  await run([botUser(1), ...IDS.map((id) => insertion({ id, ...chunk }))]);
+  await run([botUser(1), ...IDS.map((id) => insertion({ id, ...chunk }, { width: 800, height: 200 }))]);
 });
 
 describe("botReview", () => {

@@ -21,6 +21,7 @@ interface Waiting {
 export interface Exported {
   id: string;
   status: string;
+  text: string;
   path: string;
   content: string;
 }
@@ -44,11 +45,14 @@ export function renderChunk(chunk: Waiting, reviewers: string[]): string {
   ].join("\n");
 }
 
+// A source whose licence is not settled stays on this site.
+const PUBLISHED = "source IN (SELECT id FROM sources WHERE published = 1)";
+
 async function waiting(db: D1Database): Promise<Waiting[]> {
   const { results } = await db
     .prepare(
       `SELECT id, source, page, status, text, sharpness, agreement FROM chunks
-       WHERE exported_status IS NOT status ORDER BY source, page, id LIMIT ?1`,
+       WHERE exported_status IS NOT status AND ${PUBLISHED} ORDER BY source, page, id LIMIT ?1`,
     )
     .bind(BATCH_MAX)
     .all<Waiting>();
@@ -65,7 +69,9 @@ async function reviewers(db: D1Database, chunk: Waiting): Promise<string[]> {
 }
 
 async function unchecked(db: D1Database): Promise<number> {
-  const row = await db.prepare("SELECT COUNT(*) AS n FROM chunks WHERE status != 'checked'").first<{ n: number }>();
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM chunks WHERE status != 'checked' AND ${PUBLISHED}`)
+    .first<{ n: number }>();
   return row?.n ?? 0;
 }
 
@@ -77,6 +83,7 @@ export async function nextBatch(db: D1Database, dir: string): Promise<Exported[]
     chunks.map(async (chunk) => ({
       id: chunk.id,
       status: chunk.status,
+      text: chunk.text,
       path: `${dir}/${chunk.id}.md`,
       content: renderChunk(chunk, await reviewers(db, chunk)),
     })),
@@ -154,7 +161,8 @@ export async function openPullRequest(
   return pull.number;
 }
 
-// Runs from the cron trigger. Chunks are marked only after the pull request exists.
+// Runs from the cron trigger. Chunks are marked only after the pull request
+// exists, and only if no review changed their text meanwhile.
 export async function exportChanged(env: Env, now: number): Promise<number | null> {
   if (!env.GITHUB_TOKEN) return null;
   const files = await nextBatch(env.DB, env.TARGET_DIR);
@@ -162,7 +170,9 @@ export async function exportChanged(env: Env, now: number): Promise<number | nul
   const branch = `review/${new Date(now * 1000).toISOString().replace(/\D/g, "").slice(0, 14)}`;
   const number = await openPullRequest(github(env.GITHUB_TOKEN, env.TARGET_REPO), env.TARGET_REPO, files, env.TARGET_BASE, branch);
   await env.DB.batch(
-    files.map((f) => env.DB.prepare("UPDATE chunks SET exported_status = ?2 WHERE id = ?1").bind(f.id, f.status)),
+    files.map((f) =>
+      env.DB.prepare("UPDATE chunks SET exported_status = ?2 WHERE id = ?1 AND text = ?3").bind(f.id, f.status, f.text),
+    ),
   );
   return number;
 }
