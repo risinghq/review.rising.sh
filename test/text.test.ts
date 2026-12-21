@@ -10,6 +10,9 @@ describe("sameText", () => {
     expect(sameText("$n$", "$m$")).toBe(false);
   });
   it("drops spacing commands", () => {
-    expect(normalise("\\displaystyle a \\, b")).toBe("ab");
+    expect(normalise("\\displaystyle a \\, b \\; c")).toBe("abc");
+  });
+  it("keeps a semicolon", () => {
+    expect(sameText("a; b", "a b")).toBe(false);
   });
 });

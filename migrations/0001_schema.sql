@@ -1,22 +1,22 @@
--- Schema of the D1 database (binding DB). There are no migrations: to change it,
--- drop the database, create another and apply this file.
+-- The first schema. The tables carry IF NOT EXISTS because the production
+-- database was created before migrations were recorded.
 -- Times are Unix seconds. A user stores an opaque id, the provider subject and
 -- the display name the provider gave. No email.
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id      TEXT PRIMARY KEY,
   name    TEXT NOT NULL,
   created INTEGER NOT NULL
 );
 
-CREATE TABLE identities (
+CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL CHECK (provider IN ('google', 'github')),
   subject  TEXT NOT NULL,
   user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   PRIMARY KEY (provider, subject)
 ) WITHOUT ROWID;
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL
@@ -24,7 +24,7 @@ CREATE TABLE sessions (
 
 -- One row per scan crop. `text` and `alt` are the machine passes A and B.
 -- `status` follows the store in git: machine, disputed, blurry, checked.
-CREATE TABLE chunks (
+CREATE TABLE IF NOT EXISTS chunks (
   id        TEXT PRIMARY KEY,          -- source/pXX-cYY
   source    TEXT NOT NULL,
   page      INTEGER NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE chunks (
 -- took pass A, pass B or typed their own. A chunk becomes `checked` when two
 -- different people submit the same normalised text. The user `bot`, which has
 -- no identity, checks a chunk alone (scripts/bot.ts).
-CREATE TABLE reviews (
+CREATE TABLE IF NOT EXISTS reviews (
   chunk_id TEXT NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
   user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text     TEXT NOT NULL,
@@ -49,4 +49,4 @@ CREATE TABLE reviews (
   PRIMARY KEY (chunk_id, user_id)
 ) WITHOUT ROWID;
 
-CREATE INDEX chunks_queue ON chunks (status, source, page);
+CREATE INDEX IF NOT EXISTS chunks_queue ON chunks (status, source, page);

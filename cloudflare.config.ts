@@ -16,7 +16,7 @@ export default defineConfig({
       enabled: true,
       logs: { enabled: true, invocationLogs: false },
     },
-    assets: { runWorkerFirst: WORKER_FIRST },
+    assets: { runWorkerFirst: WORKER_FIRST, notFoundHandling: "single-page-application" },
     // Hourly: open a pull request with the chunks checked since the last one.
     triggers: [triggers.scheduled({ schedule: "17 * * * *" })],
     env: {

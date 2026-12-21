@@ -1,6 +1,7 @@
+import { BOT_ID } from "../src/review.ts";
 import type { Statement } from "./d1.ts";
 
-const BOT = { id: "bot", name: "Bot" };
+const BOT = { id: BOT_ID, name: "Bot" };
 
 export function botUser(now: number): Statement {
   return { sql: "INSERT OR IGNORE INTO users (id, name, created) VALUES (?1, ?2, ?3)", params: [BOT.id, BOT.name, now] };
@@ -12,7 +13,7 @@ export function botUser(now: number): Statement {
 export function botReview(id: string, text: string, now: number): Statement[] {
   return [
     {
-      sql: `UPDATE chunks SET status = 'checked', text = ?2, exported_status = NULL
+      sql: `UPDATE chunks SET status = 'checked', text = ?2, proposal = NULLIF(proposal, ?2), exported_status = NULL
             WHERE id = ?1 AND (status != 'checked' OR (text != ?2 AND EXISTS (
               SELECT 1 FROM reviews r WHERE r.chunk_id = chunks.id AND r.user_id = ?3 AND r.text = chunks.text)))`,
       params: [id, text, BOT.id],

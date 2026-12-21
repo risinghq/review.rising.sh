@@ -3,9 +3,12 @@ import { handleAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { exportChanged } from "./export.ts";
 import { fail, reply, sameOrigin } from "./http.ts";
-import { MAX_TEXT_CHARS, nextChunk, progress, recentReviews, submit } from "./review.ts";
+import { findSource, library, readChunks } from "./library.ts";
+import { MAX_TEXT_CHARS, nextChunk, recentReviews, submit } from "./review.ts";
 
 const MAX_BODY_BYTES = 16_384;
+// Skipped chunks travel in the query string; past this many the oldest return.
+const MAX_SKIPPED = 100;
 const unixNow = () => Math.floor(Date.now() / 1000);
 
 async function readReview(request: Request): Promise<{ chunk: string; text: string; choice: string } | null> {
@@ -23,10 +26,18 @@ async function readReview(request: Request): Promise<{ chunk: string; text: stri
 
 async function api(request: Request, env: Env, path: string, now: number): Promise<Response> {
   const user = await currentUser(env, request, now);
+  const query = new URL(request.url).searchParams;
   if (path === "/api/me") return reply({ user });
-  if (path === "/api/progress") return reply(await progress(env.DB));
+  if (path === "/api/library") return reply({ sources: await library(env.DB, user?.id ?? "") });
+  if (path === "/api/source") {
+    const source = await findSource(env.DB, query.get("id") ?? "");
+    if (!source) return fail(404, "not_found", "No existe.");
+    if (!source.published && !user) return fail(401, "signed_out", "Inicia sesión para leer estos apuntes.");
+    return reply({ source, chunks: await readChunks(env.DB, source.id, user?.id ?? "") });
+  }
   if (!user) return fail(401, "signed_out", "Inicia sesión para revisar.");
-  if (path === "/api/next" && request.method === "GET") return reply({ chunk: await nextChunk(env.DB, user.id, new URL(request.url).searchParams.get("chunk")) });
+  if (path === "/api/next" && request.method === "GET")
+    return reply({ chunk: await nextChunk(env.DB, user.id, query.get("source"), query.getAll("skip").slice(0, MAX_SKIPPED)) });
   if (path === "/api/review" && request.method === "POST") {
     if (!sameOrigin(request)) return fail(403, "origin", "Origen no permitido.");
     if ((await recentReviews(env.DB, user.id, now)) >= Number(env.REVIEWS_PER_MINUTE))
@@ -39,16 +50,17 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
   return fail(404, "not_found", "No existe.");
 }
 
-// A scan is shown to signed-in reviewers only, one chunk at a time.
+// Anyone sees the scans of a published source. The rest need a session.
 async function scan(request: Request, env: Env, path: string, now: number): Promise<Response> {
-  if (!(await currentUser(env, request, now))) return fail(401, "signed_out", "Inicia sesión para ver el escaneo.");
-  const key = decodeURIComponent(path.slice("/scan/".length));
-  if (!/^[\w-]+\/p\d+-c\d+$/.test(key)) return fail(404, "not_found", "No existe.");
-  const object = await env.SCANS.get(`${key}.png`);
+  const key = /^\/scan\/([\w-]+)\/(p\d+-c\d+)$/.exec(path);
+  const source = key && (await findSource(env.DB, key[1]!));
+  if (!source) return fail(404, "not_found", "No existe.");
+  if (!source.published && !(await currentUser(env, request, now)))
+    return fail(401, "signed_out", "Inicia sesión para ver el escaneo.");
+  const object = await env.SCANS.get(`${key[1]}/${key[2]}.png`);
   if (!object) return fail(404, "not_found", "No existe.");
-  return new Response(object.body, {
-    headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=3600" },
-  });
+  const cache = source.published ? "public, max-age=86400" : "private, max-age=3600";
+  return new Response(object.body, { headers: { "Content-Type": "image/png", "Cache-Control": cache } });
 }
 
 export default {

@@ -1,3 +1,5 @@
+import type { Statement } from "./d1.ts";
+
 export interface Chunk {
   id: string;
   source: string;
@@ -46,11 +48,36 @@ export function parseChunk(source: string, name: string, file: string): Chunk {
   };
 }
 
+export interface Size {
+  width: number;
+  height: number;
+}
+
+// Width and height sit at fixed offsets in the first chunk of a PNG.
+export function pngSize(png: Buffer): Size {
+  if (png.toString("latin1", 12, 16) !== "IHDR") throw new Error("not a PNG");
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+}
+
 // INSERT OR IGNORE keeps a chunk that is already loaded, with its status and
 // reviews, when the loader runs again.
-export function insertion(chunk: Chunk): { sql: string; params: (string | number | null)[] } {
+export function insertion(chunk: Chunk, size: Size): Statement {
   return {
-    sql: "INSERT OR IGNORE INTO chunks (id, source, page, status, text, alt, sharpness, agreement) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-    params: [chunk.id, chunk.source, chunk.page, chunk.status, chunk.text, chunk.alt, chunk.sharpness, chunk.agreement],
+    sql: "INSERT OR IGNORE INTO chunks (id, source, page, status, text, alt, sharpness, agreement, width, height) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+    params: [chunk.id, chunk.source, chunk.page, chunk.status, chunk.text, chunk.alt, chunk.sharpness, chunk.agreement, size.width, size.height],
+  };
+}
+
+const FIELDS = ["course", "title", "author", "url", "licence", "published", "position"] as const;
+
+// Reads source.json. Loading it again updates the row, so a settled licence is
+// one edit and one run.
+export function sourceRow(id: string, json: string): Statement {
+  const source = JSON.parse(json);
+  for (const field of FIELDS) if (source[field] === undefined) throw new Error(`${id}/source.json: missing ${field}`);
+  return {
+    sql: `INSERT INTO sources (id, ${FIELDS.join(", ")}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+          ON CONFLICT (id) DO UPDATE SET ${FIELDS.map((f) => `${f} = excluded.${f}`).join(", ")}`,
+    params: [id, ...FIELDS.map((field) => (typeof source[field] === "boolean" ? Number(source[field]) : source[field]))],
   };
 }

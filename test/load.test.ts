@@ -54,7 +54,7 @@ describe("parseChunk", () => {
 describe("insertion", () => {
   it("loads a chunk once and leaves a reviewed one alone", async () => {
     const db = memoryD1();
-    const { sql, params } = insertion(parseChunk("landi-02", "p05-c01", machine));
+    const { sql, params } = insertion(parseChunk("landi-02", "p05-c01", machine), { width: 800, height: 200 });
     await db.prepare(sql).bind(...params).run();
     await db.prepare("UPDATE chunks SET status = 'checked'").run();
     await db.prepare(sql).bind(...params).run();
