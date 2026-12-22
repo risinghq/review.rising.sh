@@ -7,7 +7,12 @@ import { ApiError, type Outcome, type ReadChunk, sendReview } from "./api.ts";
 import { rememberLocation } from "./router.ts";
 import { Source, Transcript, wordDiff } from "./text.tsx";
 
-export type Reading = Pick<ReadChunk, "id" | "text" | "alt">;
+export interface Reading {
+  id: string;
+  text: string;
+  /** The transcriber's other reading, or a correction someone proposed. */
+  second: { text: string; choice: "b" | "edit" } | null;
+}
 
 export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "height"> }) {
   return (
@@ -61,7 +66,7 @@ export function Review(props: ReviewProps) {
   const [draft, setDraft] = createSignal(() => props.chunk.text);
   const [error, setError] = createSignal<string>();
   const [sending, setSending] = createSignal(false);
-  const diff = createMemo(() => (props.chunk.alt === null ? null : wordDiff(props.chunk.text, props.chunk.alt)));
+  const diff = createMemo(() => props.chunk.second && wordDiff(props.chunk.text, props.chunk.second.text));
 
   const send = async (text: string, choice: "a" | "b" | "edit") => {
     if (sending()) return;
@@ -77,7 +82,10 @@ export function Review(props: ReviewProps) {
     }
   };
   const sendFirst = () => send(props.chunk.text, "a");
-  const sendSecond = () => (props.chunk.alt === null ? undefined : send(props.chunk.alt, "b"));
+  const sendSecond = () => {
+    const { second } = props.chunk;
+    if (second) send(second.text, second.choice);
+  };
   const sendDraft = () => send(draft(), "edit");
   const cancel = () => (props.onCancel ? props.onCancel() : setEditing(false));
 
@@ -99,7 +107,7 @@ export function Review(props: ReviewProps) {
             <Show when={diff()}>
               {(pieces) => (
                 <section class="reading" aria-label="Segunda lectura">
-                  <Transcript text={props.chunk.alt ?? ""} />
+                  <Transcript text={props.chunk.second?.text ?? ""} />
                   <Source pieces={pieces()[1]} />
                   <Button disabled={sending()} onClick={sendSecond}>
                     Es correcta
