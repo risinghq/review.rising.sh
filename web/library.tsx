@@ -1,10 +1,12 @@
 import { EmptyState } from "@risinghq/ui/solid/elements";
 import { createMemo, For, Show } from "solid-js";
 
-import { getLibrary, type SourceCounts } from "./api.ts";
+import type { SourceSummary } from "../src/contract.ts";
+import { getLibrary } from "./api.ts";
+import { chapterPath } from "./paths.ts";
 import { useTitle } from "./router.ts";
 
-const byCourse = (sources: SourceCounts[]) => [...Map.groupBy(sources, (source) => source.course)];
+const byCourse = (sources: SourceSummary[]) => [...Map.groupBy(sources, (source) => source.course)];
 
 export function Library() {
   const sources = createMemo(() => getLibrary());
@@ -30,10 +32,10 @@ export function Library() {
   );
 }
 
-const note = (chapter: SourceCounts) =>
+const note = (chapter: SourceSummary) =>
   [chapter.open ? `${chapter.open} por revisar` : "", chapter.published ? "" : "Solo con sesión"].filter(Boolean).join(" · ");
 
-function Chapter(props: { chapter: SourceCounts }) {
+function Chapter(props: { chapter: SourceSummary }) {
   return (
     <li>
       <div class="scan cover">
@@ -42,7 +44,7 @@ function Chapter(props: { chapter: SourceCounts }) {
           {(cover) => <img src={`/scan/${cover()}`} alt="" loading="lazy" decoding="async" onError={(event) => event.currentTarget.remove()} />}
         </Show>
       </div>
-      <a href={`/leer/${props.chapter.id}`}>{props.chapter.title}</a>
+      <a href={chapterPath(props.chapter.id)}>{props.chapter.title}</a>
       <Show when={note(props.chapter)}>{(text) => <p class="muted">{text()}</p>}</Show>
     </li>
   );

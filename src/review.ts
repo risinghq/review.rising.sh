@@ -1,7 +1,6 @@
-import { BOT_ID, settle, type Settled } from "./settlement.ts";
+import { CHOICES, MAX_TEXT_CHARS, type Choice, type Settled } from "./contract.ts";
+import { BOT_ID, settle } from "./settlement.ts";
 import { sameText } from "./text.ts";
-
-export const MAX_TEXT_CHARS = 4000;
 
 export type Refusal = "bad_choice" | "bad_text" | "no_chunk";
 export type Submit = ({ ok: true } & Settled) | { ok: false; reason: Refusal };
@@ -14,7 +13,7 @@ export async function submit(
   choice: string,
   now: number,
 ): Promise<Submit> {
-  if (!["a", "b", "edit"].includes(choice)) return { ok: false, reason: "bad_choice" };
+  if (!isChoice(choice)) return { ok: false, reason: "bad_choice" };
   if (!text.trim() || text.length > MAX_TEXT_CHARS) return { ok: false, reason: "bad_text" };
   if (!(await storeReview(db, userId, chunkId, text, choice, now))) return { ok: false, reason: "no_chunk" };
 
@@ -29,8 +28,10 @@ export async function submit(
   }
 }
 
+const isChoice = (choice: string): choice is Choice => (CHOICES as readonly string[]).includes(choice);
+
 // Returns false when the chunk does not exist.
-async function storeReview(db: D1Database, userId: string, chunkId: string, text: string, choice: string, now: number) {
+async function storeReview(db: D1Database, userId: string, chunkId: string, text: string, choice: Choice, now: number) {
   const stored = await db
     .prepare(
       `INSERT INTO reviews (chunk_id, user_id, text, choice, created)

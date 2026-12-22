@@ -1,13 +1,17 @@
 import { currentUser, deleteExpiredSessions } from "./account.ts";
 import { handleAuth } from "./auth.ts";
+import { MAX_TEXT_CHARS, type Source, type User } from "./contract.ts";
 import type { Env } from "./env.ts";
 import { exportChanged } from "./export.ts";
 import { fail, reply, sameOrigin } from "./http.ts";
 import { findSource, library, readChunks } from "./library.ts";
-import { MAX_TEXT_CHARS, recentReviews, submit } from "./review.ts";
+import { recentReviews, submit } from "./review.ts";
 
 const MAX_BODY_BYTES = 16_384;
 const unixNow = () => Math.floor(Date.now() / 1000);
+
+// Anyone reads a published source. The rest need a session.
+const canRead = (source: Source, user: User | null) => Boolean(source.published || user);
 
 async function readReview(request: Request): Promise<{ chunk: string; text: string; choice: string } | null> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return null;
@@ -26,11 +30,11 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
   const user = await currentUser(env, request, now);
   const query = new URL(request.url).searchParams;
   if (path === "/api/me") return reply({ user });
-  if (path === "/api/library") return reply({ sources: await library(env.DB, user?.id ?? "") });
+  if (path === "/api/library") return reply({ sources: await library(env.DB) });
   if (path === "/api/source") {
     const source = await findSource(env.DB, query.get("id") ?? "");
     if (!source) return fail(404, "not_found", "No existe.");
-    if (!source.published && !user) return fail(401, "signed_out", "Inicia sesión para leer estos apuntes.");
+    if (!canRead(source, user)) return fail(401, "signed_out", "Inicia sesión para leer estos apuntes.");
     return reply({ source, chunks: await readChunks(env.DB, source.id, user?.id ?? "") });
   }
   if (!user) return fail(401, "signed_out", "Inicia sesión para revisar.");
@@ -47,12 +51,11 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
   return fail(404, "not_found", "No existe.");
 }
 
-// Anyone sees the scans of a published source. The rest need a session.
 async function scan(request: Request, env: Env, path: string, now: number): Promise<Response> {
   const key = /^\/scan\/([\w-]+)\/(p\d+-c\d+)$/.exec(path);
   const source = key && (await findSource(env.DB, key[1]!));
   if (!source) return fail(404, "not_found", "No existe.");
-  if (!source.published && !(await currentUser(env, request, now)))
+  if (!canRead(source, await currentUser(env, request, now)))
     return fail(401, "signed_out", "Inicia sesión para ver el escaneo.");
   const object = await env.SCANS.get(`${key[1]}/${key[2]}.png`);
   if (!object) return fail(404, "not_found", "No existe.");

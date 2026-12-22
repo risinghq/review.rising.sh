@@ -1,3 +1,4 @@
+import type { Settled } from "./contract.ts";
 import { sameText } from "./text.ts";
 
 // Every rule that decides a chunk's status and text lives here: `settle` for
@@ -8,15 +9,8 @@ const AGREEING_REVIEWS = 2;
 
 export const BOT_ID = "bot";
 
-// A chunk waits for review until it is checked, and again when someone sends a
-// different text for it.
+// `isOpen` in contract.ts, for a query that names the chunk `c`.
 export const OPEN = "(c.status != 'checked' OR c.proposal IS NOT NULL)";
-
-export interface Settled {
-  status: string;
-  text: string;
-  proposal: string | null;
-}
 
 // Settles a chunk after a person sent `text`. `supporters` counts the people
 // whose latest review has a given text, this one included. Two people with the

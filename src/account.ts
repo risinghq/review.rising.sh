@@ -1,3 +1,4 @@
+import type { User } from "./contract.ts";
 import { clearCookie, getCookie, setCookie } from "./cookies.ts";
 import { hex, randomToken, sha256 } from "./crypto.ts";
 import type { Env } from "./env.ts";
@@ -44,11 +45,7 @@ export async function openSession(env: Env, userId: string, now: number): Promis
   return setCookie(COOKIE, token, "/", seconds);
 }
 
-export async function currentUser(
-  env: Env,
-  request: Request,
-  now: number,
-): Promise<{ id: string; name: string } | null> {
+export async function currentUser(env: Env, request: Request, now: number): Promise<User | null> {
   const token = sessionToken(request);
   if (!token) return null;
   return env.DB.prepare(
@@ -56,7 +53,7 @@ export async function currentUser(
      WHERE sessions.token_hash = ?1 AND sessions.expires_at > ?2`,
   )
     .bind(await tokenHash(token), now)
-    .first<{ id: string; name: string }>();
+    .first<User>();
 }
 
 export async function deleteExpiredSessions(db: D1Database, now: number): Promise<void> {
