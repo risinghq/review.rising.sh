@@ -5,12 +5,14 @@ import { PageHeader } from "@risinghq/ui/solid/layout";
 import { Select } from "@risinghq/ui/solid/select";
 import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 
-import { getLibrary, getSource, type Outcome, type ReadChunk, type User } from "./api.ts";
-import { outcomeMessage, type Reading, Review, Scan, SignIn } from "./chunk.tsx";
-import { readerPath, url, useTitle } from "./router.ts";
+import { isOpen, type ReadChunk, type Settled, type User } from "../src/contract.ts";
+import { SignIn } from "./account.tsx";
+import { getLibrary, getSource } from "./api.ts";
+import { outcomeMessage, type Reading, Review, Scan } from "./chunk.tsx";
+import { chapterPath, chunkPath } from "./paths.ts";
+import { url, useTitle } from "./router.ts";
 import { Transcript } from "./text.tsx";
 
-const isOpen = (chunk: ReadChunk) => chunk.status !== "checked" || chunk.proposal !== null;
 /** A chunk this reader can still settle. */
 const isPending = (chunk: ReadChunk, user: User | null) => isOpen(chunk) && (!user || chunk.mine === null);
 const anchor = (chunk: ReadChunk) => chunk.id.split("/")[1]!;
@@ -112,7 +114,7 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
   const pending = () => !!props.user && isPending(chunk(), props.user);
   const reviewing = () => editing() || pending();
 
-  const onDone = (outcome: Outcome, sent: string) => {
+  const onDone = (outcome: Settled, sent: string) => {
     const changed = { ...chunk(), ...outcome, mine: sent };
     setChunk(changed);
     props.onChange(changed);
@@ -131,7 +133,7 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
             fallback={
               <div class="review">
                 <Transcript text={chunk().text} />
-                <SignIn from={readerPath(chunk().id, true)} />
+                <SignIn from={chunkPath(chunk().id, true)} />
               </div>
             }
           >
@@ -169,7 +171,7 @@ function Neighbours(props: { id: string }) {
     <nav class="neighbours" aria-label="Capítulos">
       <Show when={at(-1)}>
         {(source) => (
-          <a href={`/leer/${source().id}`}>
+          <a href={chapterPath(source().id)}>
             <span>Anterior</span>
             {source().title}
           </a>
@@ -177,7 +179,7 @@ function Neighbours(props: { id: string }) {
       </Show>
       <Show when={at(1)}>
         {(source) => (
-          <a class="next" href={`/leer/${source().id}`}>
+          <a class="next" href={chapterPath(source().id)}>
             <span>Siguiente</span>
             {source().title}
           </a>

@@ -1,4 +1,5 @@
 import type { Env } from "./env.ts";
+import { type Call, github, openPullRequest } from "./github.ts";
 import { sameText } from "./text.ts";
 
 // A batch is opened when this many chunks changed status since the last export,
@@ -6,7 +7,9 @@ import { sameText } from "./text.ts";
 // most BATCH_MAX files so the first import stays reviewable.
 export const BATCH_MIN = 10;
 export const BATCH_MAX = 200;
-const API = "https://api.github.com";
+
+const PULL_BODY =
+  "Machine and reviewed transcripts from https://review.rising.sh. Each file states its status and, once checked, its reviewers.";
 
 interface Waiting {
   id: string;
@@ -18,18 +21,9 @@ interface Waiting {
   agreement: number;
 }
 
-export interface Exported {
-  id: string;
-  status: string;
-  text: string;
-  path: string;
-  content: string;
-}
-
 const quote = (value: string) => JSON.stringify(value);
 
-// The reviewers credited are those whose own text equals the final one. A
-// blurry chunk publishes no text: the machine reading is not worth showing.
+// A blurry chunk publishes no text: the machine reading is not worth showing.
 export function renderChunk(chunk: Waiting, reviewers: string[]): string {
   return [
     "---",
@@ -59,15 +53,6 @@ async function waiting(db: D1Database): Promise<Waiting[]> {
   return results;
 }
 
-async function reviewers(db: D1Database, chunk: Waiting): Promise<string[]> {
-  const { results } = await db
-    .prepare("SELECT u.name, r.text FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.chunk_id = ?1")
-    .bind(chunk.id)
-    .all<{ name: string; text: string }>();
-  if (chunk.status !== "checked") return [];
-  return results.filter((r) => sameText(r.text, chunk.text)).map((r) => r.name);
-}
-
 async function unchecked(db: D1Database): Promise<number> {
   const row = await db
     .prepare(`SELECT COUNT(*) AS n FROM chunks WHERE status != 'checked' AND ${PUBLISHED}`)
@@ -75,97 +60,31 @@ async function unchecked(db: D1Database): Promise<number> {
   return row?.n ?? 0;
 }
 
-export async function nextBatch(db: D1Database, dir: string): Promise<Exported[]> {
+// The reviewers credited are those whose own text equals the final one. The ids
+// travel as one JSON value because D1 binds at most 100 parameters.
+async function reviewersByChunk(db: D1Database, chunks: Waiting[]): Promise<Map<string, string[]>> {
+  const checked = new Map(chunks.filter((c) => c.status === "checked").map((c) => [c.id, c.text]));
+  const { results } = await db
+    .prepare(
+      `SELECT r.chunk_id AS chunk, u.name, r.text FROM reviews r JOIN users u ON u.id = r.user_id
+       WHERE r.chunk_id IN (SELECT value FROM json_each(?1))`,
+    )
+    .bind(JSON.stringify([...checked.keys()]))
+    .all<{ chunk: string; name: string; text: string }>();
+  const names = new Map<string, string[]>();
+  for (const { chunk, name, text } of results) {
+    if (sameText(text, checked.get(chunk)!)) names.set(chunk, [...(names.get(chunk) ?? []), name]);
+  }
+  return names;
+}
+
+// The chunks the next pull request carries, each with the file it becomes.
+export async function nextBatch(db: D1Database): Promise<(Waiting & { content: string })[]> {
   const chunks = await waiting(db);
   if (chunks.length === 0) return [];
   if (chunks.length < BATCH_MIN && (await unchecked(db)) > 0) return [];
-  return Promise.all(
-    chunks.map(async (chunk) => ({
-      id: chunk.id,
-      status: chunk.status,
-      text: chunk.text,
-      path: `${dir}/${chunk.id}.md`,
-      content: renderChunk(chunk, await reviewers(db, chunk)),
-    })),
-  );
-}
-
-type Call = (path: string, init?: RequestInit) => Promise<any>;
-
-function github(token: string, repo: string): Call {
-  return async (path, init = {}) => {
-    const url = path === "/graphql" ? `${API}/graphql` : `${API}/repos/${repo}${path}`;
-    const response = await fetch(url, {
-      ...init,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "User-Agent": "review.rising.sh",
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body && { "Content-Type": "application/json" }),
-      },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) throw new Error(`GitHub ${init.method ?? "GET"} ${path}: ${response.status}`);
-    if (response.status === 204) return null;
-    const body = (await response.json()) as any;
-    if (body.errors) throw new Error(`GitHub ${path}: ${body.errors[0]?.message}`);
-    return body;
-  };
-}
-
-const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
-
-const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
-
-const COMMIT = `mutation($input: CreateCommitOnBranchInput!) {
-  createCommitOnBranch(input: $input) { commit { oid } }
-}`;
-
-// Commit the batch to a new branch and open one pull request. Returns its number.
-// The commit goes through GraphQL because GitHub signs those commits and the
-// target branch requires verified signatures; the git-data API leaves them unsigned.
-export async function openPullRequest(
-  call: Call,
-  repo: string,
-  files: Exported[],
-  base: string,
-  branch: string,
-): Promise<number> {
-  const sources = [...new Set(files.map((f) => f.id.split("/")[0]))].join(", ");
-  const title = `transcripts: update ${files.length} chunks of ${sources}`;
-  const head = (await call(`/git/ref/heads/${base}`)).object.sha as string;
-  await call("/git/refs", post({ ref: `refs/heads/${branch}`, sha: head }));
-  try {
-    await call(
-      "/graphql",
-      post({
-        query: COMMIT,
-        variables: {
-          input: {
-            branch: { repositoryNameWithOwner: repo, branchName: branch },
-            message: { headline: title },
-            expectedHeadOid: head,
-            fileChanges: { additions: files.map((f) => ({ path: f.path, contents: base64(f.content) })) },
-          },
-        },
-      }),
-    );
-    const pull = await call(
-      "/pulls",
-      post({
-        title,
-        head: branch,
-        base,
-        body: "Machine and reviewed transcripts from https://review.rising.sh. Each file states its status and, once checked, its reviewers.",
-      }),
-    );
-    return pull.number;
-  } catch (error) {
-    // The next run opens a new branch, so this one would stay behind.
-    await call(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch((failure) => console.error(failure));
-    throw error;
-  }
+  const reviewers = await reviewersByChunk(db, chunks);
+  return chunks.map((c) => ({ ...c, content: renderChunk(c, reviewers.get(c.id) ?? []) }));
 }
 
 // A merged pull request delivered its chunks. One closed without merging did
@@ -188,11 +107,17 @@ export async function exportChanged(env: Env, now: number): Promise<number | nul
   if (!env.GITHUB_TOKEN) return null;
   const call = github(env.GITHUB_TOKEN, env.TARGET_REPO);
   await settlePulls(env.DB, call);
-  const files = await nextBatch(env.DB, env.TARGET_DIR);
-  if (files.length === 0) return null;
-  const branch = `review/${new Date(now * 1000).toISOString().replace(/\D/g, "").slice(0, 14)}`;
-  const number = await openPullRequest(call, env.TARGET_REPO, files, env.TARGET_BASE, branch);
+  const chunks = await nextBatch(env.DB);
+  if (chunks.length === 0) return null;
+  const sources = [...new Set(chunks.map((c) => c.source))].join(", ");
+  const number = await openPullRequest(call, env.TARGET_REPO, {
+    title: `transcripts: update ${chunks.length} chunks of ${sources}`,
+    body: PULL_BODY,
+    base: env.TARGET_BASE,
+    branch: `review/${new Date(now * 1000).toISOString().replace(/\D/g, "").slice(0, 14)}`,
+    files: chunks.map((c) => ({ path: `${env.TARGET_DIR}/${c.id}.md`, content: c.content })),
+  });
   const mark = env.DB.prepare("UPDATE chunks SET exported_status = ?2, export_pull = ?4 WHERE id = ?1 AND text = ?3");
-  await env.DB.batch(files.map((f) => mark.bind(f.id, f.status, f.text, number)));
+  await env.DB.batch(chunks.map((c) => mark.bind(c.id, c.status, c.text, number)));
   return number;
 }

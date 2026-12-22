@@ -1,14 +1,14 @@
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
-import { Dialog } from "@risinghq/ui/solid/overlay";
 import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
-import { createMemo, Errored, Loading, Match, onSettled, Show, Switch } from "solid-js";
+import { createMemo, Errored, Loading, Match, onSettled, Switch } from "solid-js";
 
-import { SIGN_IN_PATH, type SignInError } from "../src/routes.ts";
-import { ApiError, getUser, signOut, type User } from "./api.ts";
-import { SignIn } from "./chunk.tsx";
+import { SIGN_IN_PATH } from "../src/routes.ts";
+import { Account, SignIn, SignInPage } from "./account.tsx";
+import { ApiError, getUser } from "./api.ts";
 import { Library } from "./library.tsx";
+import { chapterAt } from "./paths.ts";
 import { Reader } from "./reader.tsx";
 import { startRouter, url } from "./router.ts";
 
@@ -17,7 +17,7 @@ export function App() {
   // Reading needs no account, so a failed lookup leaves the person signed out.
   const user = createMemo(() => getUser().catch(() => null));
   const path = createMemo(() => url().pathname);
-  const source = createMemo(() => /^\/leer\/([^/]+)$/.exec(path())?.[1]);
+  const source = createMemo(() => chapterAt(path()));
 
   return (
     <Site>
@@ -40,7 +40,7 @@ export function App() {
                 <Library />
               </Match>
               <Match when={path() === SIGN_IN_PATH}>
-                <SignInFailed reason={url().searchParams.get("error")} />
+                <SignInPage error={url().searchParams.get("error")} />
               </Match>
               <Match when={source()}>{(id) => <Reader id={id()} user={user()} />}</Match>
             </Switch>
@@ -65,21 +65,6 @@ const Logo = () => (
     </span>
   </SiteLogo>
 );
-
-function Account(props: { user: User | null }) {
-  return (
-    <Show when={props.user} fallback={<Dialog trigger="Entrar" title="Entrar"><SignIn /></Dialog>}>
-      {(user) => (
-        <>
-          <span class="user">{user().name}</span>
-          <Button size="sm" variant="ghost" onClick={signOut}>
-            Salir
-          </Button>
-        </>
-      )}
-    </Show>
-  );
-}
 
 function Scheme() {
   return (
@@ -107,20 +92,6 @@ function Placeholder() {
     </div>
   );
 }
-
-const SIGN_IN_ERRORS: Record<SignInError, string> = {
-  expired: "El intento de entrar caducó. Prueba otra vez.",
-  unavailable: "El servicio con el que intentaste entrar no responde. Prueba otra vez o usa el otro.",
-  rejected: "No pudimos confirmar tu cuenta. Prueba otra vez o usa la otra opción.",
-};
-
-const SignInFailed = (props: { reason: string | null }) => (
-  <EmptyState
-    title={props.reason ? "No se pudo entrar" : "Entrar"}
-    description={SIGN_IN_ERRORS[props.reason as SignInError]}
-    actions={<SignIn />}
-  />
-);
 
 const NotFound = () => (
   <EmptyState title="Esta página no existe" description="Puede que el enlace esté incompleto." actions={<LinkButton href="/">Ver los apuntes</LinkButton>} />

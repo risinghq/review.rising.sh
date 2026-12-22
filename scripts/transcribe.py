@@ -30,6 +30,7 @@ No chunk starts as `checked`: only a reviewer sets that.
 import argparse
 import difflib
 import hashlib
+import json
 import os
 import re
 import shlex
@@ -51,6 +52,8 @@ PAD_PX = 30
 SHARP_MIN = 21
 AGREE_MIN = 0.95
 CONTEXT_CHARS = 600
+# The Worker compares reviews by the same rule, in src/text.ts.
+NOISE = json.loads((Path(__file__).parent.parent / "src/noise.json").read_text())
 
 PROMPT = (
     "Transcribe the handwritten text in the attached image exactly as written "
@@ -128,8 +131,7 @@ def read(image: Path, subject: str, context: str) -> str:
 
 
 def normalise(text: str) -> str:
-    for noise in ("\\operatorname", "\\left", "\\right", "\\displaystyle",
-                  "\\mathrm", "\\text", "\\,", "\\;", "\\!", "\\quad", "\\qquad"):
+    for noise in NOISE:
         text = text.replace(noise, "")
     return re.sub(r"[\s{}$&]+", "", text)
 

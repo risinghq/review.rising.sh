@@ -1,10 +1,7 @@
-// Two reviews agree when their normalised texts are equal. The rule is that of
-// scripts/transcribe.py: style commands, spacing, braces and `$` do not count
-// as a difference.
-const NOISE = [
-  "\\operatorname", "\\left", "\\right", "\\displaystyle", "\\mathrm", "\\text",
-  "\\,", "\\;", "\\!", "\\quad", "\\qquad",
-];
+// Two reviews agree when their normalised texts are equal: style commands,
+// spacing, braces and `$` do not count as a difference. scripts/transcribe.py
+// compares its two readings by the same rule and reads the same noise.json.
+import NOISE from "./noise.json";
 
 export function normalise(text: string): string {
   let out = text;

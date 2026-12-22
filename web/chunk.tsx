@@ -1,11 +1,12 @@
-import { Button, LinkButton } from "@risinghq/ui/solid/button";
+import { Button } from "@risinghq/ui/solid/button";
 import { Note } from "@risinghq/ui/solid/elements";
 import { TextareaField } from "@risinghq/ui/solid/field";
 import { createMemo, createSignal, Show } from "solid-js";
 
-import { ApiError, type Outcome, type ReadChunk, sendReview } from "./api.ts";
-import { rememberLocation } from "./router.ts";
-import { Source, Transcript, wordDiff } from "./text.tsx";
+import { type Choice, MAX_TEXT_CHARS, type ReadChunk, type Settled } from "../src/contract.ts";
+import { errorMessage, sendReview } from "./api.ts";
+import { wordDiff } from "./diff.ts";
+import { MarkedSource, Transcript } from "./text.tsx";
 
 export interface Reading {
   id: string;
@@ -29,24 +30,7 @@ export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "
   );
 }
 
-export function SignIn(props: { from?: string }) {
-  const remember = () => rememberLocation(props.from ?? location.pathname + location.search + location.hash);
-  return (
-    <div class="sign-in">
-      <div class="actions">
-        <LinkButton variant="primary" href="/auth/google" onClick={remember}>
-          Entrar con Google
-        </LinkButton>
-        <LinkButton href="/auth/github" onClick={remember}>
-          Entrar con GitHub
-        </LinkButton>
-      </div>
-      <p class="muted">Tus correcciones se publican con tu nombre público, bajo la licencia Apache 2.0.</p>
-    </div>
-  );
-}
-
-export function outcomeMessage(outcome: Outcome) {
+export function outcomeMessage(outcome: Settled) {
   if (outcome.proposal) return "Guardado. Hay una corrección propuesta que espera a otra persona.";
   if (outcome.status === "checked") return "Guardado. Este texto ya está revisado.";
   return "Guardado. Falta otra persona que coincida.";
@@ -56,7 +40,7 @@ interface ReviewProps {
   chunk: Reading;
   /** Opens on the text box instead of the readings. */
   editing?: boolean;
-  onDone: (outcome: Outcome, sent: string) => void;
+  onDone: (outcome: Settled, sent: string) => void;
   onCancel?: () => void;
 }
 
@@ -68,7 +52,7 @@ export function Review(props: ReviewProps) {
   const [sending, setSending] = createSignal(false);
   const diff = createMemo(() => props.chunk.second && wordDiff(props.chunk.text, props.chunk.second.text));
 
-  const send = async (text: string, choice: "a" | "b" | "edit") => {
+  const send = async (text: string, choice: Choice) => {
     if (sending()) return;
     setSending(true);
     setError(undefined);
@@ -76,7 +60,7 @@ export function Review(props: ReviewProps) {
     try {
       onDone(await sendReview(chunk.id, text, choice), text);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Algo falló. Inténtalo otra vez.");
+      setError(errorMessage(cause));
     } finally {
       setSending(false);
     }
@@ -97,7 +81,7 @@ export function Review(props: ReviewProps) {
           <>
             <section class="reading" aria-label={diff() ? "Primera lectura" : "Transcripción"}>
               <Transcript text={props.chunk.text} />
-              <Show when={diff()}>{(pieces) => <Source pieces={pieces()[0]} />}</Show>
+              <Show when={diff()}>{(pieces) => <MarkedSource pieces={pieces()[0]} />}</Show>
               <Show when={diff()}>
                 <Button disabled={sending()} onClick={sendFirst}>
                   Es correcta
@@ -108,7 +92,7 @@ export function Review(props: ReviewProps) {
               {(pieces) => (
                 <section class="reading" aria-label="Segunda lectura">
                   <Transcript text={props.chunk.second?.text ?? ""} />
-                  <Source pieces={pieces()[1]} />
+                  <MarkedSource pieces={pieces()[1]} />
                   <Button disabled={sending()} onClick={sendSecond}>
                     Es correcta
                   </Button>
@@ -142,7 +126,7 @@ export function Review(props: ReviewProps) {
           description="Las fórmulas van en LaTeX, entre $ o $$."
           value={draft()}
           spellcheck={false}
-          maxlength={4000}
+          maxlength={MAX_TEXT_CHARS}
           onValueChange={setDraft}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) sendDraft();

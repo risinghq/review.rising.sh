@@ -16,7 +16,7 @@ const run = async (statements: Statement[]) => {
 const botReviews = (text: string, now: number) => run(IDS.flatMap((id) => botReview(id, text, now)));
 // The reviewers and text of the files the next pull request would carry.
 const exported = async () => [
-  ...new Set((await nextBatch(db, "dir")).map(({ content }) => content.slice(content.indexOf("reviewers")).trimEnd())),
+  ...new Set((await nextBatch(db)).map(({ content }) => content.slice(content.indexOf("reviewers")).trimEnd())),
 ];
 const markExported = () => db.prepare("UPDATE chunks SET exported_status = status").run();
 

@@ -72,11 +72,10 @@ describe("/api/review", () => {
 });
 
 describe("/api/library", () => {
-  it("counts each source for the person who asks", async () => {
-    await env.DB.prepare("INSERT INTO reviews VALUES ('s/p01-c01', 'ana', '$m$', 'edit', 1)").run();
+  it("counts the chunks of each source that wait for review", async () => {
     await env.DB.prepare("UPDATE chunks SET proposal = '$m$' WHERE source = 's'").run();
-    const { sources } = (await (await get("/api/library", { cookie })).json()) as { sources: { id: string }[] };
-    expect(sources.find(({ id }) => id === "s")).toMatchObject({ total: 1, checked: 1, open: 1, mine: 1 });
-    expect(sources.find(({ id }) => id === "landi-01")).toMatchObject({ total: 0, checked: 0, open: 0, mine: 0 });
+    const { sources } = (await (await get("/api/library")).json()) as { sources: { id: string }[] };
+    expect(sources.find(({ id }) => id === "s")).toMatchObject({ open: 1, cover: "s/p01-c01" });
+    expect(sources.find(({ id }) => id === "landi-01")).toMatchObject({ open: 0, cover: null });
   });
 });
