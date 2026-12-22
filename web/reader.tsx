@@ -6,7 +6,7 @@ import { Select } from "@risinghq/ui/solid/select";
 import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 
 import { getLibrary, getSource, type Outcome, type ReadChunk, type User } from "./api.ts";
-import { outcomeMessage, Review, Scan, SignIn } from "./chunk.tsx";
+import { outcomeMessage, type Reading, Review, Scan, SignIn } from "./chunk.tsx";
 import { readerPath, url, useTitle } from "./router.ts";
 import { Transcript } from "./text.tsx";
 
@@ -14,6 +14,11 @@ const isOpen = (chunk: ReadChunk) => chunk.status !== "checked" || chunk.proposa
 /** A chunk this reader can still settle. */
 const isPending = (chunk: ReadChunk, user: User | null) => isOpen(chunk) && (!user || chunk.mine === null);
 const anchor = (chunk: ReadChunk) => chunk.id.split("/")[1]!;
+
+function secondReading({ proposal, alt }: ReadChunk): Reading["second"] {
+  if (proposal !== null) return { text: proposal, choice: "edit" };
+  return alt === null ? null : { text: alt, choice: "b" };
+}
 
 /** What a reader should know about the text. A reviewed text needs no label. */
 function label(chunk: ReadChunk): { text: string; tone: Tone } | undefined {
@@ -114,7 +119,7 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
     setMessage(outcomeMessage(outcome));
     setEditing(false);
   };
-  const reading = () => ({ id: chunk().id, text: chunk().text, alt: isOpen(chunk()) ? (chunk().proposal ?? chunk().alt) : null });
+  const reading = (): Reading => ({ id: chunk().id, text: chunk().text, second: isOpen(chunk()) ? secondReading(chunk()) : null });
 
   return (
     <article class="chunk" id={anchor(props.chunk)}>
@@ -135,7 +140,7 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
             </Show>
             <Review
               chunk={reading()}
-              editing={editing() && reading().alt === null}
+              editing={editing() && reading().second === null}
               onDone={onDone}
               onCancel={pending() ? undefined : () => setEditing(false)}
             />

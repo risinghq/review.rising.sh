@@ -1,15 +1,12 @@
 import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 
+import type { Statement } from "../src/settlement.ts";
+
 const DATABASE = "39b2ebec-b6bb-492b-8f97-08583bcaf564";
 const PROFILE = "risinghq";
 // `cf` takes a batch only as an argument, and Linux caps one argument at 128 KiB.
 const BATCH_BYTES = 100_000;
-
-export interface Statement {
-  sql: string;
-  params: (string | number | null)[];
-}
 
 function cf(args: string[]) {
   const run = spawnSync("bunx", ["cf", ...args, "--profile", PROFILE], { encoding: "utf8" });

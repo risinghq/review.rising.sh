@@ -21,41 +21,16 @@ Licence: Apache 2.0. Every review is published under it.
   the provider's display name and the review text.
 - A reviewer is limited to `REVIEWS_PER_MINUTE` reviews.
 
-### Review rules
+- A text is settled when two people agree on it, and it can be corrected again
+  later. An hourly cron sends settled texts to `TARGET_REPO` as a pull request.
 
-- Each chunk has a status: `disputed` (two machine readings differ), `blurry`,
-  `machine` or `checked`.
-- A chunk becomes `checked` when two people send the same text after
-  normalisation (`src/text.ts`), or when the maintainers send a text compared
-  with the scan (see [Check a source](#check-a-source)). Agreement of the
-  machine readings is not accuracy, so no chunk starts `checked`.
-- A checked chunk stays open. A different text waits as its proposal and
-  opens the chunk again. The proposal replaces the text when at least
-  two people support it and they outnumber those who support the current text.
-  Two people who confirm the current text drop the proposal.
-
-### Export
-
-An hourly cron (`src/export.ts`) opens one pull request on `TARGET_REPO` with
-the chunks of published sources whose status or text changed since the last
-export. Each goes to `TARGET_DIR/<source>/pXX-cYY.md`, which states its status
-and, once checked, names the reviewers whose text equals the final one. A
-`blurry` file carries no text.
-
-A batch holds at most `BATCH_MAX` files. It waits for `BATCH_MIN` changes, or
-for every chunk to be checked. The commit is made through GraphQL
-`createCommitOnBranch`, which GitHub signs; the git-data API would leave it
-unsigned, and `master` requires verified signatures. A run that fails removes
-its branch, and the next run sends the same chunks. Without `GITHUB_TOKEN` the
-cron does nothing.
+[ARCHITECTURE.md](ARCHITECTURE.md) has the data flow, the chunk states and the
+export rules.
 
 ## Layout
 
-- `web/`: the page, in Solid with `@risinghq/ui`. `web/reflow.ts` joins the line
-  breaks a transcript copies from the paper.
-- `src/index.ts`: requests. `src/routes.ts`: the paths the Worker answers before
-  the page. `src/library.ts`: sources and their chunks. `src/review.ts`: submit.
-  `src/auth.ts`: sign-in.
+- `web/`: the page, in Solid with `@risinghq/ui`.
+- `src/`: the Worker. `src/index.ts` routes requests.
 - `migrations/`: the D1 schema.
 - `scripts/`: transcribe, load and check a source.
 - `cloudflare.config.ts`: bindings and domain.
@@ -125,11 +100,11 @@ secret changes. Each OAuth client must list
 ## Check a source
 
 ```sh
-bun scripts/check.ts DIR/landi-01 --dry-run
-bun scripts/check.ts DIR/landi-01
+bun scripts/publish-bot.ts DIR/landi-01 --dry-run
+bun scripts/publish-bot.ts DIR/landi-01
 ```
 
 The folder holds one `pXX-cYY.md` per chunk with its final text, in Markdown
 with LaTeX formulas. The script marks those chunks `checked` and names `Bot` as
-the reviewer. A chunk that two people checked keeps their text. Run it again
+the reviewer. A chunk that any person has reviewed is left alone. Run it again
 with a corrected file to publish the correction.

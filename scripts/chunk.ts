@@ -1,4 +1,4 @@
-import type { Statement } from "./d1.ts";
+import type { Statement } from "../src/settlement.ts";
 
 export interface Chunk {
   id: string;
@@ -9,6 +9,7 @@ export interface Chunk {
   alt: string | null;
   sharpness: number;
   agreement: number;
+  transcriber: string | null;
 }
 
 // Reads one `pXX-cYY.md` written by transcribe.py. The source comes from the
@@ -45,6 +46,7 @@ export function parseChunk(source: string, name: string, file: string): Chunk {
     alt: alt.length ? alt.join("\n") : null,
     sharpness: Number(need("sharpness")),
     agreement: Number(need("agreement")),
+    transcriber: fields.get("transcriber") ?? null,
   };
 }
 
@@ -63,8 +65,21 @@ export function pngSize(png: Buffer): Size {
 // reviews, when the loader runs again.
 export function insertion(chunk: Chunk, size: Size): Statement {
   return {
-    sql: "INSERT OR IGNORE INTO chunks (id, source, page, status, text, alt, sharpness, agreement, width, height) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-    params: [chunk.id, chunk.source, chunk.page, chunk.status, chunk.text, chunk.alt, chunk.sharpness, chunk.agreement, size.width, size.height],
+    sql: `INSERT OR IGNORE INTO chunks (id, source, page, status, text, alt, sharpness, agreement, transcriber, width, height)
+          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+    params: [
+      chunk.id,
+      chunk.source,
+      chunk.page,
+      chunk.status,
+      chunk.text,
+      chunk.alt,
+      chunk.sharpness,
+      chunk.agreement,
+      chunk.transcriber,
+      size.width,
+      size.height,
+    ],
   };
 }
 

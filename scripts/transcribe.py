@@ -11,8 +11,9 @@ The folder name of STORE_DIR is the source id. It gets one folder, chunks/,
 with two files per chunk:
 
     p08-c02.png   the scan crop, full page width
-    p08-c02.md    front matter (status, source, page, sharpness, agreement)
-                  and the transcript; a disputed chunk also keeps pass B
+    p08-c02.md    front matter (status, source, page, sharpness, agreement,
+                  transcriber) and the transcript; a disputed chunk also keeps
+                  pass B
 
 A rerun skips every chunk that already has its .md, so a crash costs one chunk.
 
@@ -28,6 +29,7 @@ No chunk starts as `checked`: only a reviewer sets that.
 
 import argparse
 import difflib
+import hashlib
 import os
 import re
 import shlex
@@ -146,6 +148,13 @@ def status(agree: float, sharp: float) -> str:
     return "blurry" if sharp < SHARP_MIN else "machine"
 
 
+def transcriber() -> str:
+    """Names the reading: the program, then a hash of its full command and the prompt."""
+    command = os.environ["TRANSCRIBE_COMMAND"]
+    version = hashlib.sha256(f"{command}\n{PROMPT}".encode()).hexdigest()[:12]
+    return f"{Path(shlex.split(command)[0]).name}@{version}"
+
+
 def write_chunk(path: Path, source: str, page: int, a: str, b: str, sharp: float) -> None:
     agree = agreement(a, b)
     state = status(agree, sharp)
@@ -156,6 +165,7 @@ def write_chunk(path: Path, source: str, page: int, a: str, b: str, sharp: float
         f"page: {page}",
         f"sharpness: {sharp:.1f}",
         f"agreement: {agree:.2f}",
+        f"transcriber: {transcriber()}",
     ]
     if state == "disputed":
         head += ["alt: |", *("  " + line for line in b.splitlines())]

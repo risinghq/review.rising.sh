@@ -1,6 +1,6 @@
 import { createEffect, createSignal } from "solid-js";
 
-import { WORKER_FIRST } from "../src/routes.ts";
+import { SIGN_IN_PATH, WORKER_FIRST } from "../src/routes.ts";
 
 const RETURN_KEY = "return";
 const [url, setUrl] = createSignal(new URL(location.href));
@@ -19,7 +19,10 @@ export function navigate(href: string, replace = false) {
 }
 
 /** The Worker sends every sign-in back to "/", so the page keeps where it started. */
-export const rememberLocation = (path: string) => sessionStorage.setItem(RETURN_KEY, path);
+export function rememberLocation(path: string) {
+  // A retry from the error page still returns to where the first attempt began.
+  if (location.pathname !== SIGN_IN_PATH) sessionStorage.setItem(RETURN_KEY, path);
+}
 
 /** Runs once before the first render. The published articles link a passage as /?chunk=source/id. */
 export function restoreLocation() {

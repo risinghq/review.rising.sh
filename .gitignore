@@ -3,3 +3,4 @@ dist/
 .cf/
 .cloudflare/
 .dev.vars
+__pycache__/

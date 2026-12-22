@@ -1,4 +1,4 @@
-import { currentUser } from "./account.ts";
+import { currentUser, deleteExpiredSessions } from "./account.ts";
 import { handleAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { exportChanged } from "./export.ts";
@@ -41,7 +41,8 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
     const body = await readReview(request);
     if (!body) return fail(400, "bad_request", `Envía JSON con chunk, text (hasta ${MAX_TEXT_CHARS} caracteres) y choice.`);
     const result = await submit(env.DB, user.id, body.chunk, body.text, body.choice, now);
-    return result.ok ? reply(result) : fail(409, result.reason, "No se pudo guardar la revisión.");
+    if (result.ok) return reply(result);
+    return fail(result.reason === "no_chunk" ? 404 : 400, result.reason, "No se pudo guardar la revisión.");
   }
   return fail(404, "not_found", "No existe.");
 }
@@ -69,6 +70,8 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(_controller, env): Promise<void> {
-    await exportChanged(env, unixNow());
+    const now = unixNow();
+    await deleteExpiredSessions(env.DB, now);
+    await exportChanged(env, now);
   },
 } satisfies ExportedHandler<Env>;
