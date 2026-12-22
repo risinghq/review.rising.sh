@@ -1,12 +1,12 @@
-import {
-  type Provider, base64url, clearedCookie, closeSession, getCookie, openSession,
-  randomToken, userForIdentity,
-} from "./account.ts";
+import { type Provider, closeSession, openSession, userForIdentity } from "./account.ts";
+import { clearCookie, getCookie, setCookie } from "./cookies.ts";
+import { base64url, randomToken, sha256 } from "./crypto.ts";
 import type { Env } from "./env.ts";
 import { fail, redirect, sameOrigin } from "./http.ts";
 import { type SignInError, signInErrorPath } from "./routes.ts";
 
 const FLOW_COOKIE = "rv_oauth";
+const FLOW_PATH = "/auth";
 const FLOW_SECONDS = 600;
 const TIMEOUT_MS = 5000;
 const USER_AGENT = "review.rising.sh";
@@ -53,9 +53,6 @@ const isProvider = (name: string): name is Provider => Object.hasOwn(PROVIDERS, 
 
 interface Flow { provider: Provider; state: string; verifier: string }
 
-const flowCookie = (value: string, maxAge: number) =>
-  `${FLOW_COOKIE}=${value}; Max-Age=${maxAge}; Path=/auth; HttpOnly; Secure; SameSite=Lax`;
-
 function readFlow(header: string | null): Flow | null {
   const raw = getCookie(header, FLOW_COOKIE);
   if (!raw) return null;
@@ -76,21 +73,18 @@ async function start(request: Request, env: Env, provider: Provider): Promise<Re
   if (!id || !secret) return redirect(signInErrorPath("unavailable"));
   const origin = new URL(request.url).origin;
   const flow: Flow = { provider, state: randomToken(16), verifier: randomToken(32) };
-  const challenge = base64url(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(flow.verifier))),
-  );
   const target = new URL(config.authorize);
   target.search = new URLSearchParams({
     client_id: id,
     redirect_uri: `${origin}/auth/${provider}/callback`,
     response_type: "code",
     state: flow.state,
-    code_challenge: challenge,
+    code_challenge: base64url(await sha256(flow.verifier)),
     code_challenge_method: "S256",
     ...(config.scope && { scope: config.scope }),
   }).toString();
   const cookie = base64url(new TextEncoder().encode(JSON.stringify(flow)));
-  return redirect(target.toString(), [flowCookie(cookie, FLOW_SECONDS)]);
+  return redirect(target.toString(), [setCookie(FLOW_COOKIE, cookie, FLOW_PATH, FLOW_SECONDS)]);
 }
 
 type Exchange = { subject: string; name: string } | "rejected" | "unavailable";
@@ -131,7 +125,7 @@ async function exchange(env: Env, provider: Provider, origin: string, code: stri
 
 async function callback(request: Request, env: Env, provider: Provider, now: number): Promise<Response> {
   const url = new URL(request.url);
-  const spent = flowCookie("", 0);
+  const spent = clearCookie(FLOW_COOKIE, FLOW_PATH);
   const refuse = (error: SignInError) => redirect(signInErrorPath(error), [spent]);
   const flow = readFlow(request.headers.get("cookie"));
   if (!flow || flow.provider !== provider) return refuse("expired");
@@ -149,8 +143,7 @@ export async function handleAuth(request: Request, env: Env, now: number): Promi
   const [, name = "", action] = new URL(request.url).pathname.split("/").filter(Boolean);
   if (name === "logout" && request.method === "POST") {
     if (!sameOrigin(request)) return fail(403, "origin", "Origen no permitido.");
-    await closeSession(env, request);
-    return redirect("/", [clearedCookie()]);
+    return redirect("/", [await closeSession(env, request)]);
   }
   if (!isProvider(name) || request.method !== "GET") return fail(404, "not_found", "No existe.");
   if (action === "callback") return callback(request, env, name, now);
