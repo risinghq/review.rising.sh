@@ -1,5 +1,4 @@
 import { sameText } from "./text.ts";
-import type { QueuedChunk } from "./types.ts";
 
 export const MAX_TEXT_CHARS = 4000;
 export const AGREEING_REVIEWS = 2;
@@ -9,25 +8,6 @@ export const BOT_ID = "bot";
 // A chunk waits for review until it is checked, and again when someone sends a
 // different text for it.
 export const OPEN = "(c.status != 'checked' OR c.proposal IS NOT NULL)";
-
-// Disputed first, then blurry, then proposals, then the agreeing chunks. Within
-// a group the chunk with most reviews comes first, so it settles sooner. The
-// rest follow the page order, so a reviewer reads the notes in sequence.
-export const nextChunk = (db: D1Database, userId: string, source: string | null, skipped: string[]) =>
-  db
-    .prepare(
-      `SELECT c.id, c.source, c.page, c.status, c.text, COALESCE(c.proposal, c.alt) AS alt, c.width, c.height FROM chunks c
-       WHERE ${OPEN}
-         AND (?2 IS NULL OR c.source = ?2)
-         AND c.id NOT IN (SELECT value FROM json_each(?3))
-         AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.chunk_id = c.id AND r.user_id = ?1)
-       ORDER BY CASE c.status WHEN 'disputed' THEN 0 WHEN 'blurry' THEN 1 WHEN 'checked' THEN 2 ELSE 3 END,
-                (SELECT COUNT(*) FROM reviews r WHERE r.chunk_id = c.id) DESC,
-                c.id
-       LIMIT 1`,
-    )
-    .bind(userId, source, JSON.stringify(skipped))
-    .first<QueuedChunk>();
 
 export type Submit = { ok: true; status: string; text: string; proposal: string | null } | { ok: false; reason: string };
 

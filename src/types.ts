@@ -1,17 +1,6 @@
 // What the API answers with. The page's client imports these, so they stay free
 // of the Worker's own types.
 
-export interface QueuedChunk {
-  id: string;
-  source: string;
-  page: number;
-  status: string;
-  text: string;
-  alt: string | null;
-  width: number | null;
-  height: number | null;
-}
-
 export interface Source {
   id: string;
   course: string;

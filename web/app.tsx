@@ -1,5 +1,6 @@
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
+import { Dialog } from "@risinghq/ui/solid/overlay";
 import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
 import { createMemo, Errored, Loading, Match, onSettled, Show, Switch } from "solid-js";
@@ -7,7 +8,6 @@ import { createMemo, Errored, Loading, Match, onSettled, Show, Switch } from "so
 import { ApiError, getUser, signOut, type User } from "./api.ts";
 import { SignIn } from "./chunk.tsx";
 import { Library } from "./library.tsx";
-import { Queue } from "./queue.tsx";
 import { Reader } from "./reader.tsx";
 import { startRouter, url } from "./router.ts";
 
@@ -16,26 +16,11 @@ export function App() {
   const user = createMemo(() => getUser());
   const path = createMemo(() => url().pathname);
   const source = createMemo(() => /^\/leer\/([^/]+)$/.exec(path())?.[1]);
-  const queued = createMemo(() => url().searchParams.get("fuente"));
 
   return (
     <Site>
       <SiteHeader
-        logo={<SiteLogo href="/">review</SiteLogo>}
-        links={
-          <>
-            <li>
-              <a href="/" aria-current={path() === "/" || source() ? "page" : undefined}>
-                Apuntes
-              </a>
-            </li>
-            <li>
-              <a href="/revisar" aria-current={path() === "/revisar" ? "page" : undefined}>
-                Revisar
-              </a>
-            </li>
-          </>
-        }
+        logo={<Logo />}
         actions={
           <>
             <Scheme />
@@ -55,9 +40,6 @@ export function App() {
                 <Library />
               </Match>
               <Match when={source()}>{(id) => <Reader id={id()} user={user()} />}</Match>
-              <Match when={path() === "/revisar"}>
-                <Queue source={queued()} user={user()} />
-              </Match>
             </Switch>
           </Loading>
         </Errored>
@@ -66,9 +48,24 @@ export function App() {
   );
 }
 
+const Logo = () => (
+  <SiteLogo href="/" aria-label="rising.sh / Review, inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        fill-rule="evenodd"
+        d="M12 22A7 7 0 0 1 5 15A8 8 0 0 1 8 8A6 6 0 0 0 10 1A15 15 0 0 1 19 15A7 7 0 0 1 12 22ZM9 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z"
+      />
+    </svg>
+    <span>
+      rising.sh <span class="product">/ Review</span>
+    </span>
+  </SiteLogo>
+);
+
 function Account(props: { user: User | null }) {
   return (
-    <Show when={props.user} fallback={<LinkButton size="sm" href="/revisar">Entrar</LinkButton>}>
+    <Show when={props.user} fallback={<Dialog trigger="Entrar" title="Entrar"><SignIn /></Dialog>}>
       {(user) => (
         <>
           <span class="user">{user().name}</span>

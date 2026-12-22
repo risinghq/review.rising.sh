@@ -1,7 +1,7 @@
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
-import { Kbd, Note } from "@risinghq/ui/solid/elements";
+import { Note } from "@risinghq/ui/solid/elements";
 import { TextareaField } from "@risinghq/ui/solid/field";
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 
 import { ApiError, type Outcome, type ReadChunk, sendReview } from "./api.ts";
 import { rememberLocation } from "./router.ts";
@@ -9,7 +9,7 @@ import { Source, Transcript, wordDiff } from "./text.tsx";
 
 export type Reading = Pick<ReadChunk, "id" | "text" | "alt">;
 
-export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "height">; eager?: boolean }) {
+export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "height"> }) {
   return (
     <a class="scan" href={`/scan/${props.chunk.id}`} target="_blank" rel="noopener" aria-label="Abrir el escaneo a tamaño completo">
       <img
@@ -17,15 +17,15 @@ export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "
         alt={`Escaneo de la página ${props.chunk.page}`}
         width={props.chunk.width ?? undefined}
         height={props.chunk.height ?? undefined}
-        loading={props.eager ? "eager" : "lazy"}
+        loading="lazy"
         decoding="async"
       />
     </a>
   );
 }
 
-export function SignIn(props: { from: string }) {
-  const remember = () => rememberLocation(props.from);
+export function SignIn(props: { from?: string }) {
+  const remember = () => rememberLocation(props.from ?? location.pathname + location.search + location.hash);
   return (
     <div class="sign-in">
       <div class="actions">
@@ -51,14 +51,9 @@ interface ReviewProps {
   chunk: Reading;
   /** Opens on the text box instead of the readings. */
   editing?: boolean;
-  /** Listens for 1, 2, E and S. Only one review on a page may do it. */
-  shortcuts?: boolean;
   onDone: (outcome: Outcome, sent: string) => void;
-  onSkip?: () => void;
   onCancel?: () => void;
 }
-
-const typing = (target: EventTarget | null) => target instanceof Element && target.closest("input, textarea, select, [role=listbox]");
 
 /** Confirms one of the readings of a chunk, or sends a corrected text. */
 export function Review(props: ReviewProps) {
@@ -86,18 +81,6 @@ export function Review(props: ReviewProps) {
   const sendDraft = () => send(draft(), "edit");
   const cancel = () => (props.onCancel ? props.onCancel() : setEditing(false));
 
-  const onShortcut = (event: KeyboardEvent) => {
-    if (!props.shortcuts || editing() || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
-    const action = { "1": sendFirst, "2": sendSecond, e: () => setEditing(true), s: () => props.onSkip?.() }[event.key.toLowerCase()];
-    if (!action) return;
-    event.preventDefault();
-    action();
-  };
-  onSettled(() => {
-    document.addEventListener("keydown", onShortcut);
-    return () => document.removeEventListener("keydown", onShortcut);
-  });
-
   return (
     <div class="review">
       <Show
@@ -110,9 +93,6 @@ export function Review(props: ReviewProps) {
               <Show when={diff()}>
                 <Button disabled={sending()} onClick={sendFirst}>
                   Es correcta
-                  <Show when={props.shortcuts}>
-                    <Kbd>1</Kbd>
-                  </Show>
                 </Button>
               </Show>
             </section>
@@ -123,9 +103,6 @@ export function Review(props: ReviewProps) {
                   <Source pieces={pieces()[1]} />
                   <Button disabled={sending()} onClick={sendSecond}>
                     Es correcta
-                    <Show when={props.shortcuts}>
-                      <Kbd>2</Kbd>
-                    </Show>
                   </Button>
                 </section>
               )}
@@ -134,23 +111,11 @@ export function Review(props: ReviewProps) {
               <Show when={!diff()}>
                 <Button variant="primary" disabled={sending()} onClick={sendFirst}>
                   Es correcta
-                  <Show when={props.shortcuts}>
-                    <Kbd>1</Kbd>
-                  </Show>
                 </Button>
               </Show>
               <Button disabled={sending()} onClick={() => setEditing(true)}>
                 Corregir
-                <Show when={props.shortcuts}>
-                  <Kbd>E</Kbd>
-                </Show>
               </Button>
-              <Show when={props.onSkip}>
-                <Button variant="ghost" disabled={sending()} onClick={() => props.onSkip?.()}>
-                  Omitir
-                  <Kbd>S</Kbd>
-                </Button>
-              </Show>
               <Show when={props.onCancel}>
                 <Button variant="ghost" onClick={cancel}>
                   Cancelar

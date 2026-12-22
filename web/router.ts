@@ -23,6 +23,11 @@ export const rememberLocation = (path: string) => sessionStorage.setItem(RETURN_
 
 /** Runs once before the first render. The published articles link a passage as /?chunk=source/id. */
 export function restoreLocation() {
+  // Review used to have its own page, and old links still point at it.
+  if (location.pathname === "/revisar") {
+    const source = new URLSearchParams(location.search).get("fuente");
+    return navigate(source ? `/leer/${encodeURIComponent(source)}` : "/", true);
+  }
   if (location.pathname !== "/") return;
   const linked = new URLSearchParams(location.search).get("chunk");
   const wanted = linked ? readerPath(linked, true) : sessionStorage.getItem(RETURN_KEY);

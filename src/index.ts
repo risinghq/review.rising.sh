@@ -4,11 +4,9 @@ import type { Env } from "./env.ts";
 import { exportChanged } from "./export.ts";
 import { fail, reply, sameOrigin } from "./http.ts";
 import { findSource, library, readChunks } from "./library.ts";
-import { MAX_TEXT_CHARS, nextChunk, recentReviews, submit } from "./review.ts";
+import { MAX_TEXT_CHARS, recentReviews, submit } from "./review.ts";
 
 const MAX_BODY_BYTES = 16_384;
-// Skipped chunks travel in the query string; past this many the oldest return.
-const MAX_SKIPPED = 100;
 const unixNow = () => Math.floor(Date.now() / 1000);
 
 async function readReview(request: Request): Promise<{ chunk: string; text: string; choice: string } | null> {
@@ -36,8 +34,6 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
     return reply({ source, chunks: await readChunks(env.DB, source.id, user?.id ?? "") });
   }
   if (!user) return fail(401, "signed_out", "Inicia sesión para revisar.");
-  if (path === "/api/next" && request.method === "GET")
-    return reply({ chunk: await nextChunk(env.DB, user.id, query.get("source"), query.getAll("skip").slice(0, MAX_SKIPPED)) });
   if (path === "/api/review" && request.method === "POST") {
     if (!sameOrigin(request)) return fail(403, "origin", "Origen no permitido.");
     if ((await recentReviews(env.DB, user.id, now)) >= Number(env.REVIEWS_PER_MINUTE))
