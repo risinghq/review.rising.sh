@@ -46,7 +46,8 @@ and, once checked, names the reviewers whose text equals the final one. A
 A batch holds at most `BATCH_MAX` files. It waits for `BATCH_MIN` changes, or
 for every chunk to be checked. The commit is made through GraphQL
 `createCommitOnBranch`, which GitHub signs; the git-data API would leave it
-unsigned, and `master` requires verified signatures. Without `GITHUB_TOKEN` the
+unsigned, and `master` requires verified signatures. A run that fails removes
+its branch, and the next run sends the same chunks. Without `GITHUB_TOKEN` the
 cron does nothing.
 
 ## Layout
