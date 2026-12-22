@@ -2,7 +2,7 @@ import katex from "katex";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
 import type { Piece } from "./diff.ts";
-import { type Block, blocks } from "./reflow.ts";
+import { type Block, blocks, tableRows } from "./reflow.ts";
 
 const MATH = /(\$\$[\s\S]+?\$\$|\$[^$]+\$)/;
 const EMPHASIS = /(\*\*[^*\n]+\*\*|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<!\w)_[^_\n]+_(?!\w))/;
@@ -55,6 +55,40 @@ function watchOverflow(root: HTMLElement) {
   return () => observer.disconnect();
 }
 
+function Table(props: { text: string }) {
+  const rows = createMemo(() => tableRows(props.text));
+  return (
+    <table class="transcript-table">
+      <thead>
+        <tr>
+          <For each={rows()[0]}>
+            {(cell) => (
+              <th scope="col">
+                <Inline text={cell} />
+              </th>
+            )}
+          </For>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={rows().slice(1)}>
+          {(row) => (
+            <tr>
+              <For each={row}>
+                {(cell) => (
+                  <td>
+                    <Inline text={cell} />
+                  </td>
+                )}
+              </For>
+            </tr>
+          )}
+        </For>
+      </tbody>
+    </table>
+  );
+}
+
 function TextBlock(props: Block) {
   if (props.kind === "heading")
     return (
@@ -68,6 +102,12 @@ function TextBlock(props: Block) {
         <Inline text={props.text} />
       </blockquote>
     );
+  if (props.kind === "table")
+    return (
+      <div class="transcript-body">
+        <Table text={props.text} />
+      </div>
+    );
   return (
     <div class="transcript-body">
       <Inline text={props.text} />
@@ -76,8 +116,8 @@ function TextBlock(props: Block) {
 }
 
 /**
- * A transcript with its headings, quotes, emphasis and formulas typeset. Lists
- * and tables keep their characters, and a formula KaTeX rejects shows as written.
+ * A transcript with its headings, quotes, tables, emphasis and formulas typeset.
+ * Lists keep their characters, and a formula KaTeX rejects shows as written.
  */
 export function Transcript(props: { text: string }) {
   const parts = createMemo(() => blocks(props.text));
