@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { insertion, parseChunk } from "../scripts/chunk.ts";
-import { batches } from "../scripts/d1.ts";
+import { batches } from "../scripts/cloudflare.ts";
 import { memoryD1 } from "./d1.ts";
 
 const machine = `---

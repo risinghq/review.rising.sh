@@ -3,20 +3,18 @@
 // STORE_DIR/landi-02 holds source.json (see sourceRow in chunk.ts) and chunks/,
 // the pXX-cYY.md and .png files of transcribe.py. The folder name is the source.
 // Running it again updates source.json's row and leaves loaded chunks alone.
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { insertion, parseChunk, pngSize, sourceRow } from "./chunk.ts";
-import { putScan, runStatements } from "./d1.ts";
+import { putScan, runStatements } from "./cloudflare.ts";
+import { chunkNames, folderArgument } from "./folder.ts";
 
 const UPLOADS = 8;
 
-const dry = process.argv.includes("--dry-run");
-const dir = resolve(process.argv.slice(2).find((a: string) => !a.startsWith("--")) ?? "");
-const source = basename(dir);
+const { dir, source, dry } = folderArgument();
 const chunks = join(dir, "chunks");
-const names = readdirSync(chunks).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
-if (names.length === 0) throw new Error(`no chunks in ${chunks}`);
+const names = chunkNames(chunks);
 
 const rows = names.map((name) =>
   insertion(

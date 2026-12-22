@@ -37,7 +37,9 @@ PDF ─ transcribe.py ─> store folder ─ load.ts ─> R2 (scans), D1 (chunks)
 `src/settlement.ts` owns every transition:
 
 - A chunk becomes `checked` when two people send the same text after
-  normalisation (`src/text.ts`), or when the bot sends one.
+  normalisation (`src/text.ts`), or when the bot sends one. The transcriber
+  compares its two readings by the same rule, and both read the ignored commands
+  from `src/noise.json`.
 - `checked` never goes back. A different text waits in `proposal`, which opens
   the chunk for review again.
 - A proposal replaces the text when at least two people support it and they
@@ -73,7 +75,7 @@ The same cron deletes expired sessions.
 
 ## Accounts
 
-Sign-in is OAuth with PKCE (`src/auth.ts`). The site keeps an opaque id, the
-provider's display name and the reviews. A session cookie holds a random token,
-and D1 holds only its hash. Requests that change state must come from the
+Sign-in is OAuth with PKCE (`src/auth.ts`). `src/account.ts` owns identities and
+sessions. The site keeps an opaque id, the provider's display name and the
+reviews. A session cookie holds a random token, and D1 holds only its hash. Requests that change state must come from the
 site's own origin.

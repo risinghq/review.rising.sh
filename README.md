@@ -20,7 +20,6 @@ Licence: Apache 2.0. Every review is published under it.
 - Sign-in is Google or GitHub (OAuth with PKCE). The site keeps an opaque id,
   the provider's display name and the review text.
 - A reviewer is limited to `REVIEWS_PER_MINUTE` reviews.
-
 - A text is settled when two people agree on it, and it can be corrected again
   later. An hourly cron sends settled texts to `TARGET_REPO` as a pull request.
 
@@ -30,7 +29,8 @@ export rules.
 ## Layout
 
 - `web/`: the page, in Solid with `@risinghq/ui`.
-- `src/`: the Worker. `src/index.ts` routes requests.
+- `src/`: the Worker. `src/index.ts` routes requests, and `src/contract.ts` holds
+  the types and rules that the page shares with it.
 - `migrations/`: the D1 schema.
 - `scripts/`: transcribe, load and check a source.
 - `cloudflare.config.ts`: bindings and domain.
