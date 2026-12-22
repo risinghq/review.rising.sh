@@ -39,6 +39,38 @@ describe("reading without a session", () => {
   });
 });
 
+describe("/api/review", () => {
+  const review = { chunk: "s/p01-c01", text: "$n$", choice: "a" };
+  const post = (body: object, headers: Record<string, string>) =>
+    worker.fetch(
+      new Request(`${ORIGIN}/api/review`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) }),
+      env,
+    );
+
+  it("stores a review and answers with the chunk's new state", async () => {
+    const response = await post(review, { cookie, origin: ORIGIN });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: "checked", text: "$n$", proposal: null });
+  });
+
+  it.each([
+    ["a chunk that does not exist", { chunk: "s/p99-c99" }, 404, "no_chunk"],
+    ["an unknown choice", { choice: "c" }, 400, "bad_choice"],
+    ["an empty text", { text: "  " }, 400, "bad_text"],
+    ["a text over the limit", { text: "n".repeat(4001) }, 400, "bad_text"],
+  ])("refuses %s", async (_, change, status, code) => {
+    const response = await post({ ...review, ...change }, { cookie, origin: ORIGIN });
+    expect(response.status).toBe(status);
+    expect(JSON.stringify(await response.json())).toContain(code);
+  });
+
+  it("refuses a visitor without a session and a request from another site", async () => {
+    expect((await post(review, { origin: ORIGIN })).status).toBe(401);
+    expect((await post(review, { cookie, origin: "https://other.test" })).status).toBe(403);
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM reviews").first()).toEqual({ n: 0 });
+  });
+});
+
 describe("/api/library", () => {
   it("counts each source for the person who asks", async () => {
     await env.DB.prepare("INSERT INTO reviews VALUES ('s/p01-c01', 'ana', '$m$', 'edit', 1)").run();
