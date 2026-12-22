@@ -20,19 +20,17 @@ function reason(chunk: QueuedChunk) {
 export function Queue(props: { source: string | null; user: User | null }) {
   useTitle(() => "Revisar");
   return (
-    <div class="queue">
-      <Show
-        when={props.user}
-        fallback={
-          <>
-            <PageHeader title="Revisar" description="Entra para confirmar o corregir transcripciones. Cada texto queda revisado cuando dos personas coinciden." />
-            <SignIn from={props.source ? `/revisar?fuente=${props.source}` : "/revisar"} />
-          </>
-        }
-      >
-        <Pending source={props.source} />
-      </Show>
-    </div>
+    <Show
+      when={props.user}
+      fallback={
+        <>
+          <PageHeader title="Revisar" description="Entra para confirmar o corregir transcripciones." />
+          <SignIn from={props.source ? `/revisar?fuente=${props.source}` : "/revisar"} />
+        </>
+      }
+    >
+      <Pending source={props.source} />
+    </Show>
   );
 }
 
@@ -59,7 +57,6 @@ function Pending(props: { source: string | null }) {
       fallback={
         <EmptyState
           title="No queda nada pendiente"
-          description="Puedes leer los apuntes y corregir cualquier fragmento, también los ya revisados."
           actions={
             <LinkButton variant="primary" href={props.source ? `/leer/${props.source}` : "/"}>
               Leer los apuntes
@@ -70,31 +67,38 @@ function Pending(props: { source: string | null }) {
     >
       {(current) => (
         <article aria-busy={isPending(chunk) ? "true" : undefined}>
-          <header>
-            <p class="where">
-              <a href={readerPath(current.id)}>
-                {sourceOf(current)?.title}, página {current.page}
-              </a>
-              <span>{sourceOf(current)?.open} por revisar</span>
-            </p>
-            <h1>{reason(current)}</h1>
-          </header>
-          <Scan chunk={current} eager />
-          <Review
-            chunk={current}
-            shortcuts
-            onDone={(outcome) => {
-              setMessage(outcomeMessage(outcome));
-              setSent((n) => n + 1);
-            }}
-            onSkip={() => {
-              setMessage("");
-              setSkipped((ids) => [...ids, current.id].slice(-MAX_SKIPPED));
-            }}
+          <PageHeader
+            title={reason(current)}
+            description={
+              <>
+                <a href={readerPath(current.id)}>
+                  {sourceOf(current)?.title}, página {current.page}
+                </a>
+                {"\u00a0· "}
+                <span class="count">{sourceOf(current)?.open} por revisar</span>
+              </>
+            }
           />
-          <p class="outcome" role="status">
-            {message()}
-          </p>
+          <div class="chunk">
+            <Scan chunk={current} eager />
+            <div class="chunk-text">
+              <Review
+                chunk={current}
+                shortcuts
+                onDone={(outcome) => {
+                  setMessage(outcomeMessage(outcome));
+                  setSent((n) => n + 1);
+                }}
+                onSkip={() => {
+                  setMessage("");
+                  setSkipped((ids) => [...ids, current.id].slice(-MAX_SKIPPED));
+                }}
+              />
+              <p class="outcome" role="status">
+                {message()}
+              </p>
+            </div>
+          </div>
         </article>
       )}
     </Show>

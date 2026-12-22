@@ -24,10 +24,10 @@
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@risinghq/ui": "^0.0.9",
+    "@risinghq/ui": "^0.0.10",
     "@solidjs/web": "^2.0.6",
-    "@ui-sdk/core": "0.1.0-beta.25",
-    "@ui-sdk/solid": "0.1.0-beta.25",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/solid": "0.1.0-beta.26",
     "katex": "^0.19.1",
     "solid-js": "^2.0.6"
   }

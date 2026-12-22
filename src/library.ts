@@ -9,7 +9,7 @@ export const library = (db: D1Database, userId: string) =>
       `SELECT ${SOURCE}, COUNT(c.id) AS total,
          COALESCE(SUM(c.status = 'checked'), 0) AS checked,
          COALESCE(SUM(${OPEN}), 0) AS open,
-         COUNT(r.chunk_id) AS mine
+         COUNT(r.chunk_id) AS mine, MIN(c.id) AS cover
        FROM sources s
        LEFT JOIN chunks c ON c.source = s.id
        LEFT JOIN reviews r ON r.chunk_id = c.id AND r.user_id = ?1

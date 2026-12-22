@@ -10,12 +10,7 @@ const target = process.env.API ?? "http://localhost:8787";
 export default defineConfig({
   plugins: [
     solid(),
-    ui({
-      theme: "ledger",
-      // These parts build their data-slot names at run time, where the kit's pruner
-      // does not see them. Their docs list every name.
-      content: ["node_modules/@ui-sdk/solid/docs/components/{segmented-control,select}.md"],
-    }),
+    ui({ theme: "ledger", prefs: true }),
   ],
   server: { proxy: Object.fromEntries(WORKER_FIRST.map((path) => [path.replace("/*", "/"), { target, changeOrigin: true }])) },
 });

@@ -27,13 +27,16 @@ export function Scan(props: { chunk: Pick<ReadChunk, "id" | "page" | "width" | "
 export function SignIn(props: { from: string }) {
   const remember = () => rememberLocation(props.from);
   return (
-    <div class="actions">
-      <LinkButton variant="primary" href="/auth/google" onClick={remember}>
-        Entrar con Google
-      </LinkButton>
-      <LinkButton href="/auth/github" onClick={remember}>
-        Entrar con GitHub
-      </LinkButton>
+    <div class="sign-in">
+      <div class="actions">
+        <LinkButton variant="primary" href="/auth/google" onClick={remember}>
+          Entrar con Google
+        </LinkButton>
+        <LinkButton href="/auth/github" onClick={remember}>
+          Entrar con GitHub
+        </LinkButton>
+      </div>
+      <p class="muted">Tus correcciones se publican con tu nombre público, bajo la licencia Apache 2.0.</p>
     </div>
   );
 }
@@ -101,34 +104,38 @@ export function Review(props: ReviewProps) {
         when={editing()}
         fallback={
           <>
-            <Show when={diff()} fallback={<Transcript text={props.chunk.text} />}>
+            <section class="reading" aria-label={diff() ? "Primera lectura" : "Transcripción"}>
+              <Transcript text={props.chunk.text} />
+              <Show when={diff()}>{(pieces) => <Source pieces={pieces()[0]} />}</Show>
+              <Show when={diff()}>
+                <Button disabled={sending()} onClick={sendFirst}>
+                  Es correcta
+                  <Show when={props.shortcuts}>
+                    <Kbd>1</Kbd>
+                  </Show>
+                </Button>
+              </Show>
+            </section>
+            <Show when={diff()}>
               {(pieces) => (
-                <div class="readings">
-                  <section>
-                    <h3>Lectura 1</h3>
-                    <Transcript text={props.chunk.text} />
-                    <Source pieces={pieces()[0]} />
-                  </section>
-                  <section>
-                    <h3>Lectura 2</h3>
-                    <Transcript text={props.chunk.alt ?? ""} />
-                    <Source pieces={pieces()[1]} />
-                  </section>
-                </div>
+                <section class="reading" aria-label="Segunda lectura">
+                  <Transcript text={props.chunk.alt ?? ""} />
+                  <Source pieces={pieces()[1]} />
+                  <Button disabled={sending()} onClick={sendSecond}>
+                    Es correcta
+                    <Show when={props.shortcuts}>
+                      <Kbd>2</Kbd>
+                    </Show>
+                  </Button>
+                </section>
               )}
             </Show>
             <div class="actions">
-              <Button variant="primary" disabled={sending()} onClick={sendFirst}>
-                {props.chunk.alt === null ? "Es correcta" : "La 1 es correcta"}
-                <Show when={props.shortcuts}>
-                  <Kbd>1</Kbd>
-                </Show>
-              </Button>
-              <Show when={props.chunk.alt !== null}>
-                <Button variant="primary" disabled={sending()} onClick={sendSecond}>
-                  La 2 es correcta
+              <Show when={!diff()}>
+                <Button variant="primary" disabled={sending()} onClick={sendFirst}>
+                  Es correcta
                   <Show when={props.shortcuts}>
-                    <Kbd>2</Kbd>
+                    <Kbd>1</Kbd>
                   </Show>
                 </Button>
               </Show>

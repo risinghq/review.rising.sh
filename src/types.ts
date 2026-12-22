@@ -27,6 +27,8 @@ export interface SourceCounts extends Source {
   checked: number;
   open: number;
   mine: number;
+  /** The first chunk, whose scan stands for the source. */
+  cover: string | null;
 }
 
 export interface ReadChunk {
