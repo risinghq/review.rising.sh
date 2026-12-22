@@ -193,6 +193,17 @@
   border-inline-start: 2px solid var(--border-strong);
 }
 
+.transcript-table {
+  border-collapse: collapse;
+  white-space: normal;
+
+  :is(th, td) {
+    padding: var(--space-1) var(--space-4) var(--space-1) 0;
+    border-block-end: 1px solid var(--border-strong);
+    text-align: start;
+  }
+}
+
 .transcript-heading {
   margin: 0;
   font-size: var(--text-xl);

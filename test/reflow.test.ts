@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { blocks, reflow } from "../web/reflow.ts";
+import { blocks, reflow, tableRows } from "../web/reflow.ts";
 
 test("headings and quotes stand apart from the text around them", () => {
   expect(blocks('## Title\n\nthis means\n\n> "Two\n> Lagrangians"\n\nLet us')).toEqual([
@@ -13,6 +13,23 @@ test("headings and quotes stand apart from the text around them", () => {
 
 test("a formula line that opens with > stays in its formula", () => {
   expect(blocks("so\n\n$$E\n> 0$$")).toEqual([{ kind: "body", text: "so$$E\n> 0$$" }]);
+});
+
+test("a table stands apart and a | inside a formula does not split its cell", () => {
+  const table = "| $|v|$ | t (s) |\n| --- | --- |\n| 0.2 | 4.0 |";
+  expect(blocks(`so\n\n${table}\n\nthen`)).toEqual([
+    { kind: "body", text: "so" },
+    { kind: "table", text: table },
+    { kind: "body", text: "then" },
+  ]);
+  expect(tableRows(table)).toEqual([
+    ["$|v|$", "t (s)"],
+    ["0.2", "4.0"],
+  ]);
+});
+
+test("a formula line that opens with | stays in its formula", () => {
+  expect(blocks("$$|E|\n|F|$$")).toEqual([{ kind: "body", text: "$$|E|\n|F|$$" }]);
 });
 
 test("a line broken by the page width joins the next one", () => {
