@@ -5,7 +5,8 @@
         [--workers 4] [--subject "English physics lecture notes"]
 
 TRANSCRIBE_COMMAND is any program that reads an image and prints its text on
-stdout. It runs in the folder of the image, without a shell.
+stdout. It runs in the folder of the image, without a shell. A call that gives
+no answer in 5 minutes is ended and tried again, three times in all.
 
 The folder name of STORE_DIR is the source id. It gets one folder, chunks/,
 with two files per chunk:
@@ -34,6 +35,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -52,6 +54,8 @@ PAD_PX = 30
 SHARP_MIN = 21
 AGREE_MIN = 0.95
 CONTEXT_CHARS = 600
+READ_TIMEOUT_S = 300
+READ_ATTEMPTS = 3
 # The Worker compares reviews by the same rule, in src/text.ts.
 NOISE = json.loads((Path(__file__).parent.parent / "src/noise.json").read_text())
 
@@ -123,11 +127,30 @@ def sharpness(img: Image.Image) -> float:
 def read(image: Path, subject: str, context: str) -> str:
     prompt = PROMPT.format(subject=subject) + (f" Preceding passage, context only, do not repeat it: {context}" if context else "")
     command = [part.format(image=image, prompt=prompt) for part in shlex.split(os.environ["TRANSCRIBE_COMMAND"])]
-    done = subprocess.run(
-        command, cwd=image.parent, check=True, text=True,
+    for attempt in range(1, READ_ATTEMPTS + 1):
+        try:
+            return run(command, image.parent, READ_TIMEOUT_S).strip()
+        except subprocess.TimeoutExpired:
+            print(f"{image.name}: no answer in {READ_TIMEOUT_S} s, attempt {attempt} of {READ_ATTEMPTS}", file=sys.stderr)
+            if attempt == READ_ATTEMPTS:
+                raise
+
+
+def run(command: list[str], cwd: Path, timeout: float) -> str:
+    # Its own session, so a timeout also ends the processes the program started:
+    # one left alive holds stdout open.
+    with subprocess.Popen(
+        command, cwd=cwd, text=True, start_new_session=True,
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-    )
-    return done.stdout.strip()
+    ) as program:
+        try:
+            out, _ = program.communicate(timeout=timeout)
+        except BaseException:
+            os.killpg(program.pid, signal.SIGKILL)
+            raise
+    if program.returncode:
+        raise subprocess.CalledProcessError(program.returncode, command)
+    return out
 
 
 def normalise(text: str) -> str:
