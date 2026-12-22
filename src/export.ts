@@ -168,18 +168,31 @@ export async function openPullRequest(
   }
 }
 
+// A merged pull request delivered its chunks. One closed without merging did
+// not, so its chunks wait for the next batch again.
+async function settlePulls(db: D1Database, call: Call): Promise<void> {
+  const { results } = await db
+    .prepare("SELECT DISTINCT export_pull AS number FROM chunks WHERE export_pull IS NOT NULL")
+    .all<{ number: number }>();
+  for (const { number } of results) {
+    const pull = await call(`/pulls/${number}`);
+    if (pull.state === "open") continue;
+    const change = pull.merged ? "export_pull = NULL" : "export_pull = NULL, exported_status = NULL";
+    await db.prepare(`UPDATE chunks SET ${change} WHERE export_pull = ?1`).bind(number).run();
+  }
+}
+
 // Runs from the cron trigger. Chunks are marked only after the pull request
 // exists, and only if no review changed their text meanwhile.
 export async function exportChanged(env: Env, now: number): Promise<number | null> {
   if (!env.GITHUB_TOKEN) return null;
+  const call = github(env.GITHUB_TOKEN, env.TARGET_REPO);
+  await settlePulls(env.DB, call);
   const files = await nextBatch(env.DB, env.TARGET_DIR);
   if (files.length === 0) return null;
   const branch = `review/${new Date(now * 1000).toISOString().replace(/\D/g, "").slice(0, 14)}`;
-  const number = await openPullRequest(github(env.GITHUB_TOKEN, env.TARGET_REPO), env.TARGET_REPO, files, env.TARGET_BASE, branch);
-  await env.DB.batch(
-    files.map((f) =>
-      env.DB.prepare("UPDATE chunks SET exported_status = ?2 WHERE id = ?1 AND text = ?3").bind(f.id, f.status, f.text),
-    ),
-  );
+  const number = await openPullRequest(call, env.TARGET_REPO, files, env.TARGET_BASE, branch);
+  const mark = env.DB.prepare("UPDATE chunks SET exported_status = ?2, export_pull = ?4 WHERE id = ?1 AND text = ?3");
+  await env.DB.batch(files.map((f) => mark.bind(f.id, f.status, f.text, number)));
   return number;
 }

@@ -7,6 +7,8 @@ import { memoryD1 } from "./d1.ts";
 
 let db: D1Database;
 const calls: { method: string; url: string; body: any }[] = [];
+// What GitHub says about pull request 7, the one every export opens.
+let pull: { state: string; merged: boolean };
 
 const user = (id: string, name: string) =>
   db.prepare("INSERT INTO users (id, name, created) VALUES (?1, ?2, 0)").bind(id, name).run();
@@ -33,6 +35,7 @@ const tree = (): { path: string; content: string }[] =>
 beforeEach(async () => {
   db = memoryD1();
   calls.length = 0;
+  pull = { state: "open", merged: false };
   await user("ana", "Ana");
   await user("beto", "Beto");
   await user("carla", "Carla");
@@ -42,6 +45,7 @@ beforeEach(async () => {
     const answer = url.includes("/git/ref/") ? { object: { sha: "head" } }
       : url.endsWith("/graphql") ? { data: { createCommitOnBranch: { commit: { oid: "new" } } } }
       : url.endsWith("/pulls") ? { number: 7 }
+      : url.endsWith("/pulls/7") ? pull
       : { sha: "new" };
     return new Response(JSON.stringify(answer));
   });
@@ -112,6 +116,19 @@ describe("exportChanged", () => {
     expect(await exportChanged(env(), 2)).toBe(7);
     expect(tree()[0].content).toContain("status: checked");
     expect(await exported()).toEqual(ids.map(() => "checked"));
+  });
+
+  it.each([
+    { name: "open", pull: { state: "open", merged: false }, second: null },
+    { name: "merged", pull: { state: "closed", merged: true }, second: null },
+    { name: "closed without merging", pull: { state: "closed", merged: false }, second: 7 },
+  ])("sends chunks again only if their pull request was closed unmerged: $name", async (row) => {
+    await chunk("s/p01-c01");
+    await check("s/p01-c01");
+    await exportChanged(env(), 1);
+    pull = row.pull;
+    expect(await exportChanged(env(), 2)).toBe(row.second);
+    expect(await exported()).toEqual(["checked"]);
   });
 
   it("keeps a source with no settled licence on this site", async () => {

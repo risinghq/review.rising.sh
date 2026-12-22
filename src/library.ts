@@ -27,7 +27,7 @@ export const readChunks = (db: D1Database, source: string, userId: string) =>
     .prepare(
       `SELECT c.id, c.page, c.status, c.text, c.alt, c.proposal, c.width, c.height, r.text AS mine
        FROM chunks c LEFT JOIN reviews r ON r.chunk_id = c.id AND r.user_id = ?2
-       WHERE c.source = ?1 ORDER BY c.id`,
+       WHERE c.source = ?1 ORDER BY c.page, c.id`,
     )
     .bind(source, userId)
     .all<ReadChunk>()
