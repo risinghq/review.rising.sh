@@ -1,4 +1,4 @@
-import { OPEN } from "./review.ts";
+import { OPEN } from "./settlement.ts";
 import type { ReadChunk, Source, SourceCounts } from "./types.ts";
 
 const SOURCE = "s.id, s.course, s.title, s.author, s.url, s.licence, s.published";

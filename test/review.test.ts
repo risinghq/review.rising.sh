@@ -38,6 +38,28 @@ describe("submit", () => {
     expect(await submit(db, "carla", "s/p01-c01", "$n$", "edit", 3)).toMatchObject({ status: "checked" });
   });
 
+  it("keeps a text that others settle while this review is being written", async () => {
+    await chunk("s/p01-c01", "disputed");
+    await submit(db, "dora", "s/p01-c01", "$m$", "edit", 1);
+    let raced = false;
+    const racing = {
+      prepare(sql: string) {
+        const statement = db.prepare(sql);
+        if (raced || !sql.startsWith("UPDATE chunks")) return statement;
+        raced = true;
+        return {
+          bind: (...values: unknown[]) => ({
+            first: async () => {
+              for (const user of ["beto", "carla"]) await submit(db, user, "s/p01-c01", "$k$", "edit", 2);
+              return statement.bind(...values).first();
+            },
+          }),
+        };
+      },
+    } as unknown as D1Database;
+    expect(await submit(racing, "ana", "s/p01-c01", "$m$", "edit", 2)).toMatchObject({ text: "$k$", proposal: "$m$" });
+  });
+
   it("refuses an empty text and an unknown choice", async () => {
     await chunk("s/p01-c02", "disputed");
     expect(await submit(db, "ana", "s/p01-c02", "  ", "a", 1)).toEqual({ ok: false, reason: "bad_text" });

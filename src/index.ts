@@ -41,7 +41,8 @@ async function api(request: Request, env: Env, path: string, now: number): Promi
     const body = await readReview(request);
     if (!body) return fail(400, "bad_request", `Envía JSON con chunk, text (hasta ${MAX_TEXT_CHARS} caracteres) y choice.`);
     const result = await submit(env.DB, user.id, body.chunk, body.text, body.choice, now);
-    return result.ok ? reply(result) : fail(409, result.reason, "No se pudo guardar la revisión.");
+    if (result.ok) return reply(result);
+    return fail(result.reason === "no_chunk" ? 404 : 400, result.reason, "No se pudo guardar la revisión.");
   }
   return fail(404, "not_found", "No existe.");
 }

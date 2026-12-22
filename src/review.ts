@@ -1,19 +1,11 @@
+import { BOT_ID, settle, type Settled } from "./settlement.ts";
 import { sameText } from "./text.ts";
 
 export const MAX_TEXT_CHARS = 4000;
-export const AGREEING_REVIEWS = 2;
-// The scripted account of scripts/bot.ts. Its text does not count as a person's.
-export const BOT_ID = "bot";
 
-// A chunk waits for review until it is checked, and again when someone sends a
-// different text for it.
-export const OPEN = "(c.status != 'checked' OR c.proposal IS NOT NULL)";
+export type Refusal = "bad_choice" | "bad_text" | "no_chunk";
+export type Submit = ({ ok: true } & Settled) | { ok: false; reason: Refusal };
 
-export type Submit = { ok: true; status: string; text: string; proposal: string | null } | { ok: false; reason: string };
-
-// Stores the review and settles the chunk. Two people with the same text check
-// it. A checked chunk stays open: a different text waits as its proposal, and
-// replaces the text once more people support it than support the current one.
 export async function submit(
   db: D1Database,
   userId: string,
@@ -24,53 +16,60 @@ export async function submit(
 ): Promise<Submit> {
   if (!["a", "b", "edit"].includes(choice)) return { ok: false, reason: "bad_choice" };
   if (!text.trim() || text.length > MAX_TEXT_CHARS) return { ok: false, reason: "bad_text" };
-  const chunk = await db
-    .prepare("SELECT status, text, proposal FROM chunks WHERE id = ?1")
-    .bind(chunkId)
-    .first<{ status: string; text: string; proposal: string | null }>();
-  if (!chunk) return { ok: false, reason: "no_chunk" };
-  await db
+  if (!(await storeReview(db, userId, chunkId, text, choice, now))) return { ok: false, reason: "no_chunk" };
+
+  // Another review can settle the chunk between the read and the write. The
+  // write then matches no row, and this review settles again on the new state.
+  for (;;) {
+    const chunk = await readSettled(db, chunkId);
+    if (!chunk) return { ok: false, reason: "no_chunk" };
+    const texts = await peopleTexts(db, chunkId);
+    const next = settle(chunk, text, (wanted) => texts.filter((t) => sameText(t, wanted)).length);
+    if (await writeSettled(db, chunkId, chunk, next)) return { ok: true, ...next };
+  }
+}
+
+// Returns false when the chunk does not exist.
+async function storeReview(db: D1Database, userId: string, chunkId: string, text: string, choice: string, now: number) {
+  const stored = await db
     .prepare(
-      `INSERT INTO reviews (chunk_id, user_id, text, choice, created) VALUES (?1, ?2, ?3, ?4, ?5)
-       ON CONFLICT (chunk_id, user_id) DO UPDATE SET text = ?3, choice = ?4, created = ?5`,
+      `INSERT INTO reviews (chunk_id, user_id, text, choice, created)
+       SELECT id, ?2, ?3, ?4, ?5 FROM chunks WHERE id = ?1
+       ON CONFLICT (chunk_id, user_id) DO UPDATE SET text = excluded.text, choice = excluded.choice, created = excluded.created
+       RETURNING chunk_id`,
     )
     .bind(chunkId, userId, text, choice, now)
-    .run();
+    .first();
+  return stored !== null;
+}
+
+function readSettled(db: D1Database, chunkId: string) {
+  return db.prepare("SELECT status, text, proposal FROM chunks WHERE id = ?1").bind(chunkId).first<Settled>();
+}
+
+async function peopleTexts(db: D1Database, chunkId: string) {
   const { results } = await db
     .prepare("SELECT text FROM reviews WHERE chunk_id = ?1 AND user_id != ?2")
     .bind(chunkId, BOT_ID)
     .all<{ text: string }>();
-  const supporters = (wanted: string) => results.filter((r) => sameText(r.text, wanted)).length;
-
-  const next = settle(chunk, text, supporters);
-  const changed = next.status !== chunk.status || next.text !== chunk.text;
-  if (changed || next.proposal !== chunk.proposal)
-    await db
-      .prepare(
-        `UPDATE chunks SET status = ?2, text = ?3, proposal = ?4,
-           exported_status = CASE WHEN ?5 THEN NULL ELSE exported_status END WHERE id = ?1`,
-      )
-      .bind(chunkId, next.status, next.text, next.proposal, changed ? 1 : 0)
-      .run();
-  return { ok: true, ...next };
+  return results.map((review) => review.text);
 }
 
-interface Settled {
-  status: string;
-  text: string;
-  proposal: string | null;
-}
-
-function settle(chunk: Settled, text: string, supporters: (text: string) => number): Settled {
-  const { status, proposal } = chunk;
-  if (status !== "checked")
-    return supporters(text) >= AGREEING_REVIEWS ? { status: "checked", text, proposal: null } : { status, text: chunk.text, proposal };
-  const current = supporters(chunk.text);
-  if (sameText(text, chunk.text))
-    return { status, text: chunk.text, proposal: current >= AGREEING_REVIEWS ? null : proposal };
-  return supporters(text) >= Math.max(AGREEING_REVIEWS, current + 1)
-    ? { status, text, proposal: null }
-    : { status, text: chunk.text, proposal: text };
+// Returns false when the chunk no longer holds `from`. A new status or text
+// clears `exported_status`, so the next export sends the chunk again.
+async function writeSettled(db: D1Database, chunkId: string, from: Settled, to: Settled) {
+  const contentChanged = to.status !== from.status || to.text !== from.text;
+  if (!contentChanged && to.proposal === from.proposal) return true;
+  const written = await db
+    .prepare(
+      `UPDATE chunks SET status = ?2, text = ?3, proposal = ?4,
+         exported_status = CASE WHEN ?5 THEN NULL ELSE exported_status END
+       WHERE id = ?1 AND status = ?6 AND text = ?7 AND proposal IS ?8
+       RETURNING id`,
+    )
+    .bind(chunkId, to.status, to.text, to.proposal, contentChanged ? 1 : 0, from.status, from.text, from.proposal)
+    .first();
+  return written !== null;
 }
 
 export async function recentReviews(db: D1Database, userId: string, now: number): Promise<number> {

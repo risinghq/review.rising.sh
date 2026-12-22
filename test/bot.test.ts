@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { botReview, botUser } from "../scripts/bot.ts";
 import { insertion } from "../scripts/chunk.ts";
-import type { Statement } from "../scripts/d1.ts";
 import { BATCH_MIN, nextBatch } from "../src/export.ts";
 import { submit } from "../src/review.ts";
+import { botReview, botUser, type Statement } from "../src/settlement.ts";
 import { memoryD1 } from "./d1.ts";
 
 // Enough chunks to fill a batch: the export waits for BATCH_MIN changes.
@@ -55,5 +54,14 @@ describe("botReview", () => {
     }
     await botReviews("Tomé", 3);
     expect(await exported()).toEqual(['reviewers: ["ana", "beto"]\n---\nTomé, M.']);
+  });
+
+  it("leaves a chunk alone once a person has reviewed it", async () => {
+    await botReviews("Tomé", 2);
+    await db.prepare("INSERT INTO users (id, name, created) VALUES ('ana', 'ana', 1)").run();
+    for (const id of IDS) await submit(db, "ana", id, "Tomé, M.", "edit", 3);
+    await botReviews("Tome", 4);
+    const { results } = await db.prepare("SELECT DISTINCT status, text, proposal FROM chunks").all();
+    expect(results).toEqual([{ status: "checked", text: "Tomé", proposal: "Tomé, M." }]);
   });
 });

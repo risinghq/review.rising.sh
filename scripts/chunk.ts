@@ -1,4 +1,4 @@
-import type { Statement } from "./d1.ts";
+import type { Statement } from "../src/settlement.ts";
 
 export interface Chunk {
   id: string;
