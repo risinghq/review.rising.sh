@@ -129,13 +129,20 @@ describe("exportChanged", () => {
     expect(await exported()).toEqual([null]);
   });
 
-  it("leaves chunks unmarked when GraphQL answers 200 with errors", async () => {
+  it("leaves chunks unmarked and no branch behind when the commit fails", async () => {
     await chunk("s/p01-c01");
     await check("s/p01-c01");
-    vi.stubGlobal("fetch", async (url: string) =>
-      new Response(JSON.stringify(url.endsWith("/graphql") ? { errors: [{ message: "bad oid" }] } : { object: { sha: "head" }, sha: "x" })),
-    );
+    const branches = new Set<string>();
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (init.method === "DELETE") {
+        branches.delete(url.split("/git/")[1]);
+        return new Response(null, { status: 204 });
+      }
+      if (url.endsWith("/git/refs")) branches.add(JSON.parse(String(init.body)).ref);
+      return new Response(JSON.stringify(url.endsWith("/graphql") ? { errors: [{ message: "bad oid" }] } : { object: { sha: "head" } }));
+    });
     await expect(exportChanged(env(), 1)).rejects.toThrow("bad oid");
     expect(await exported()).toEqual([null]);
+    expect([...branches]).toEqual([]);
   });
 });

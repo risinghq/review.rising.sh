@@ -107,6 +107,7 @@ function github(token: string, repo: string): Call {
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Error(`GitHub ${init.method ?? "GET"} ${path}: ${response.status}`);
+    if (response.status === 204) return null;
     const body = (await response.json()) as any;
     if (body.errors) throw new Error(`GitHub ${path}: ${body.errors[0]?.message}`);
     return body;
@@ -135,30 +136,36 @@ export async function openPullRequest(
   const title = `transcripts: update ${files.length} chunks of ${sources}`;
   const head = (await call(`/git/ref/heads/${base}`)).object.sha as string;
   await call("/git/refs", post({ ref: `refs/heads/${branch}`, sha: head }));
-  await call(
-    "/graphql",
-    post({
-      query: COMMIT,
-      variables: {
-        input: {
-          branch: { repositoryNameWithOwner: repo, branchName: branch },
-          message: { headline: title },
-          expectedHeadOid: head,
-          fileChanges: { additions: files.map((f) => ({ path: f.path, contents: base64(f.content) })) },
+  try {
+    await call(
+      "/graphql",
+      post({
+        query: COMMIT,
+        variables: {
+          input: {
+            branch: { repositoryNameWithOwner: repo, branchName: branch },
+            message: { headline: title },
+            expectedHeadOid: head,
+            fileChanges: { additions: files.map((f) => ({ path: f.path, contents: base64(f.content) })) },
+          },
         },
-      },
-    }),
-  );
-  const pull = await call(
-    "/pulls",
-    post({
-      title,
-      head: branch,
-      base,
-      body: "Machine and reviewed transcripts from https://review.rising.sh. Each file states its status and, once checked, its reviewers.",
-    }),
-  );
-  return pull.number;
+      }),
+    );
+    const pull = await call(
+      "/pulls",
+      post({
+        title,
+        head: branch,
+        base,
+        body: "Machine and reviewed transcripts from https://review.rising.sh. Each file states its status and, once checked, its reviewers.",
+      }),
+    );
+    return pull.number;
+  } catch (error) {
+    // The next run opens a new branch, so this one would stay behind.
+    await call(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch((failure) => console.error(failure));
+    throw error;
+  }
 }
 
 // Runs from the cron trigger. Chunks are marked only after the pull request
