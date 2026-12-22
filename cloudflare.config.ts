@@ -28,7 +28,9 @@ export default defineConfig({
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
       GITHUB_TOKEN: bindings.secret(),
-      TARGET_REPO: bindings.text("caefisica/caefisica.com"),
+      // The current name: GitHub redirects a renamed repository over REST but not
+      // in GraphQL, which writes the commit.
+      TARGET_REPO: bindings.text("caefisica/web"),
       TARGET_BASE: bindings.text("master"),
       TARGET_DIR: bindings.text("transcripts"),
       SESSION_DAYS: bindings.text("30"),
