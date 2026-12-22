@@ -6,7 +6,8 @@
 
 TRANSCRIBE_COMMAND is any program that reads an image and prints its text on
 stdout. It runs in the folder of the image, without a shell. A call that gives
-no answer in 5 minutes is ended and tried again, three times in all.
+no answer in 5 minutes is ended and tried again, three times in all. When a
+call fails, the end of its error output is shown.
 
 The folder name of STORE_DIR is the source id. It gets one folder, chunks/,
 with two files per chunk:
@@ -38,8 +39,10 @@ import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import TextIO
 
 import numpy as np
 import pymupdf
@@ -56,6 +59,7 @@ AGREE_MIN = 0.95
 CONTEXT_CHARS = 600
 READ_TIMEOUT_S = 300
 READ_ATTEMPTS = 3
+ERROR_LINES = 3
 # The Worker compares reviews by the same rule, in src/text.ts.
 NOISE = json.loads((Path(__file__).parent.parent / "src/noise.json").read_text())
 
@@ -139,18 +143,25 @@ def read(image: Path, subject: str, context: str) -> str:
 def run(command: list[str], cwd: Path, timeout: float) -> str:
     # Its own session, so a timeout also ends the processes the program started:
     # one left alive holds stdout open.
-    with subprocess.Popen(
+    with tempfile.TemporaryFile("w+", errors="replace") as errors, subprocess.Popen(
         command, cwd=cwd, text=True, start_new_session=True,
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
     ) as program:
         try:
             out, _ = program.communicate(timeout=timeout)
         except BaseException:
             os.killpg(program.pid, signal.SIGKILL)
+            print_end(errors)
             raise
-    if program.returncode:
-        raise subprocess.CalledProcessError(program.returncode, command)
+        if program.returncode:
+            print_end(errors)
+            raise subprocess.CalledProcessError(program.returncode, command)
     return out
+
+
+def print_end(errors: TextIO) -> None:
+    errors.seek(0)
+    print(*errors.read().splitlines()[-ERROR_LINES:], sep="\n", file=sys.stderr)
 
 
 def normalise(text: str) -> str:
