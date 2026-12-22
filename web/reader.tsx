@@ -1,4 +1,4 @@
-import { Button, LinkButton } from "@risinghq/ui/solid/button";
+import { Button } from "@risinghq/ui/solid/button";
 import { SegmentedControl } from "@risinghq/ui/solid/choice";
 import { EmptyState, Status, type Tone } from "@risinghq/ui/solid/elements";
 import { PageHeader } from "@risinghq/ui/solid/layout";
@@ -10,13 +10,9 @@ import { outcomeMessage, Review, Scan, SignIn } from "./chunk.tsx";
 import { readerPath, url, useTitle } from "./router.ts";
 import { Transcript } from "./text.tsx";
 
-const FILTERS = [
-  { value: "all", label: "Todo" },
-  { value: "open", label: "Por revisar" },
-  { value: "checked", label: "Revisado" },
-];
-
 const isOpen = (chunk: ReadChunk) => chunk.status !== "checked" || chunk.proposal !== null;
+/** A chunk this reader can still settle. */
+const isPending = (chunk: ReadChunk, user: User | null) => isOpen(chunk) && (!user || chunk.mine === null);
 const anchor = (chunk: ReadChunk) => chunk.id.split("/")[1]!;
 
 /** What a reader should know about the text. A reviewed text needs no label. */
@@ -36,11 +32,16 @@ export function Reader(props: { id: string; user: User | null }) {
   const [filter, setFilter] = createSignal(() => (data(), "all"));
   const [shown, setShown] = createSignal(() => data().chunks);
   const pages = createMemo(() => [...Map.groupBy(shown(), (chunk) => chunk.page)]);
-  const open = () => chunks().filter(isOpen).length;
+  const pending = createMemo(() => chunks().filter((chunk) => isPending(chunk, props.user)).length);
+  const filters = createMemo(() => [
+    { value: "all", label: "Todo" },
+    { value: "open", label: pending() ? `Por revisar ${pending()}` : "Por revisar" },
+    { value: "checked", label: "Revisado" },
+  ]);
 
   const pick = (value: string) => {
     setFilter(value);
-    setShown(chunks().filter((chunk) => value === "all" || isOpen(chunk) === (value === "open")));
+    setShown(chunks().filter((chunk) => value === "all" || (value === "open" ? isPending(chunk, props.user) : !isOpen(chunk))));
   };
   const onChange = (changed: ReadChunk) =>
     setChunks((old) => old.map((chunk) => (chunk.id === changed.id ? changed : chunk)));
@@ -54,16 +55,9 @@ export function Reader(props: { id: string; user: User | null }) {
             {data().source.course}, de <a href={data().source.url}>{data().source.author}</a>
           </>
         }
-        actions={
-          <Show when={open()}>
-            <LinkButton variant="primary" href={`/revisar?fuente=${props.id}`}>
-              Revisar {open()} {open() === 1 ? "pendiente" : "pendientes"}
-            </LinkButton>
-          </Show>
-        }
       />
       <div class="reader-bar">
-        <SegmentedControl aria-label="Mostrar" options={FILTERS} value={filter()} onValueChange={(value) => pick(value ?? "all")} />
+        <SegmentedControl aria-label="Mostrar" options={filters()} value={filter()} onValueChange={(value) => pick(value ?? "all")} />
         <Select
           aria-label="Ir a la página"
           placeholder="Ir a la página"
@@ -109,6 +103,10 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
   const [editing, setEditing] = createSignal(linked);
   const [message, setMessage] = createSignal<string>();
 
+  // A signed-in reader answers a pending chunk where it stands.
+  const pending = () => !!props.user && isPending(chunk(), props.user);
+  const reviewing = () => editing() || pending();
+
   const onDone = (outcome: Outcome, sent: string) => {
     const changed = { ...chunk(), ...outcome, mine: sent };
     setChunk(changed);
@@ -122,7 +120,7 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
     <article class="chunk" id={anchor(props.chunk)}>
       <Scan chunk={props.chunk} />
       <div class="chunk-text">
-        <Show when={editing()} fallback={<Transcript text={chunk().text} />}>
+        <Show when={reviewing()} fallback={<Transcript text={chunk().text} />}>
           <Show
             when={props.user}
             fallback={
@@ -132,10 +130,18 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
               </div>
             }
           >
-            <Review chunk={reading()} editing={reading().alt === null} onDone={onDone} onCancel={() => setEditing(false)} />
+            <Show when={chunk().status !== "machine" && label(chunk())}>
+              {(state) => <Status tone={state().tone}>{state().text}</Status>}
+            </Show>
+            <Review
+              chunk={reading()}
+              editing={editing() && reading().alt === null}
+              onDone={onDone}
+              onCancel={pending() ? undefined : () => setEditing(false)}
+            />
           </Show>
         </Show>
-        <Show when={!editing()}>
+        <Show when={!reviewing()}>
           <div class="chunk-state">
             <Button onClick={() => setEditing(true)}>Corregir</Button>
             <Show when={label(chunk())}>{(state) => <Status tone={state().tone}>{state().text}</Status>}</Show>

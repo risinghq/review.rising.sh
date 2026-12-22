@@ -1,6 +1,6 @@
-import type { QueuedChunk, ReadChunk, Source, SourceCounts } from "../src/types.ts";
+import type { ReadChunk, Source, SourceCounts } from "../src/types.ts";
 
-export type { QueuedChunk, ReadChunk, Source, SourceCounts };
+export type { ReadChunk, Source, SourceCounts };
 export type User = { id: string; name: string };
 export type Outcome = { status: string; text: string; proposal: string | null };
 
@@ -26,12 +26,6 @@ export const getUser = () => call<{ user: User | null }>("/api/me").then(({ user
 export const getLibrary = () => call<{ sources: SourceCounts[] }>("/api/library").then(({ sources }) => sources);
 export const getSource = (id: string) =>
   call<{ source: Source; chunks: ReadChunk[] }>(`/api/source?id=${encodeURIComponent(id)}`);
-
-export function getNext(source: string | null, skipped: string[]) {
-  const query = new URLSearchParams(skipped.map((id) => ["skip", id]));
-  if (source) query.set("source", source);
-  return call<{ chunk: QueuedChunk | null }>(`/api/next?${query}`).then(({ chunk }) => chunk);
-}
 
 export const sendReview = (chunk: string, text: string, choice: "a" | "b" | "edit") =>
   call<Outcome>("/api/review", {

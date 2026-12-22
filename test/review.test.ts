@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { nextChunk, submit } from "../src/review.ts";
+import { submit } from "../src/review.ts";
 import { memoryD1 } from "./d1.ts";
 
 let db: D1Database;
@@ -75,34 +75,5 @@ describe("submit on a checked chunk", () => {
     await submit(db, "beto", "s/p01-c01", "$n$", "a", 2);
     await submit(db, "carla", "s/p01-c01", "$n$", "a", 3);
     expect(await read()).toMatchObject({ text: "$n$", proposal: null });
-  });
-});
-
-describe("nextChunk", () => {
-  const next = (user: string, source: string | null = null, skipped: string[] = []) => nextChunk(db, user, source, skipped);
-
-  it("serves disputed, then blurry, then machine, and skips what the user reviewed", async () => {
-    await chunk("s/p01-c01", "machine");
-    await chunk("s/p01-c02", "blurry");
-    await chunk("s/p01-c03", "disputed");
-    expect((await next("ana"))?.id).toBe("s/p01-c03");
-    await submit(db, "ana", "s/p01-c03", "$m$", "a", 1);
-    expect((await next("ana"))?.id).toBe("s/p01-c02");
-    expect((await next("beto"))?.id).toBe("s/p01-c03");
-  });
-
-  it("stays within the source asked for and leaves out skipped chunks", async () => {
-    await chunk("s/p01-c01", "machine");
-    await chunk("s/p01-c02", "disputed");
-    expect((await next("ana", "s", ["s/p01-c02"]))?.id).toBe("s/p01-c01");
-    expect(await next("ana", "landi-01")).toBeNull();
-  });
-
-  it("brings a checked chunk back with its proposal", async () => {
-    await chunk("s/p01-c01", "checked");
-    expect(await next("ana")).toBeNull();
-    await submit(db, "ana", "s/p01-c01", "$m$", "edit", 1);
-    expect(await next("beto")).toMatchObject({ status: "checked", text: "$n$", alt: "$m$" });
-    expect(await next("ana")).toBeNull();
   });
 });

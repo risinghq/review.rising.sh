@@ -1,6 +1,4 @@
-import { LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState } from "@risinghq/ui/solid/elements";
-import { PageHeader } from "@risinghq/ui/solid/layout";
 import { createMemo, For, Show } from "solid-js";
 
 import { getLibrary, type SourceCounts } from "./api.ts";
@@ -11,19 +9,9 @@ const byCourse = (sources: SourceCounts[]) => [...Map.groupBy(sources, (source) 
 export function Library() {
   const sources = createMemo(() => getLibrary());
   useTitle(() => "Apuntes");
-  const open = () => sources().reduce((sum, source) => sum + source.open, 0);
   return (
     <>
-      <PageHeader
-        title="Apuntes manuscritos"
-        actions={
-          <Show when={open()}>
-            <LinkButton variant="primary" href="/revisar">
-              Revisar {open()} {open() === 1 ? "pendiente" : "pendientes"}
-            </LinkButton>
-          </Show>
-        }
-      />
+      <h1 class="visually-hidden">Apuntes</h1>
       <For each={byCourse(sources())} fallback={<EmptyState title="Todavía no hay apuntes" />}>
         {([course, chapters]) => (
           <section class="course">

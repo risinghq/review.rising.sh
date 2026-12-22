@@ -12,8 +12,8 @@ Licence: Apache 2.0. Every review is published under it.
 
 - A Cloudflare Worker serves the page and the API. D1 holds sources, chunks,
   reviews and accounts. R2 holds the scans.
-- `/` lists the sources, `/leer/<source>` shows a whole source, and `/revisar`
-  is the queue, one chunk at a time.
+- `/` lists the sources and `/leer/<source>` shows a whole source, where signed-in
+  readers review each chunk in place.
 - Anyone reads a source whose `published` flag is set. The flag says its
   licence is settled. The library lists the other sources, but only signed-in
   users open them, and they are never exported.
@@ -30,10 +30,9 @@ Licence: Apache 2.0. Every review is published under it.
   with the scan (see [Check a source](#check-a-source)). Agreement of the
   machine readings is not accuracy, so no chunk starts `checked`.
 - A checked chunk stays open. A different text waits as its proposal and
-  returns the chunk to the queue. The proposal replaces the text when at least
+  opens the chunk again. The proposal replaces the text when at least
   two people support it and they outnumber those who support the current text.
   Two people who confirm the current text drop the proposal.
-- The queue serves `disputed`, then `blurry`, then proposals, then `machine`.
 
 ### Export
 
@@ -55,8 +54,8 @@ cron does nothing.
 - `web/`: the page, in Solid with `@risinghq/ui`. `web/reflow.ts` joins the line
   breaks a transcript copies from the paper.
 - `src/index.ts`: requests. `src/routes.ts`: the paths the Worker answers before
-  the page. `src/library.ts`: sources and their chunks. `src/review.ts`: queue
-  and submit. `src/auth.ts`: sign-in.
+  the page. `src/library.ts`: sources and their chunks. `src/review.ts`: submit.
+  `src/auth.ts`: sign-in.
 - `migrations/`: the D1 schema.
 - `scripts/`: transcribe, load and check a source.
 - `cloudflare.config.ts`: bindings and domain.
@@ -71,7 +70,7 @@ bun run test
 ```
 
 `API` is the Worker that answers the API. Without it the page expects one on
-`http://localhost:8787`. Tests run the real queue and submit code against an
+`http://localhost:8787`. Tests run the real submit code against an
 in-memory SQLite loaded with `migrations/` (`test/d1.ts`).
 
 ## Deploy

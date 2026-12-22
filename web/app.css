@@ -30,6 +30,10 @@
 
 /* Page */
 
+.site-logo .product {
+  color: var(--fg-muted);
+}
+
 .site > main {
   width: 100%;
   max-width: var(--page-width);
@@ -62,10 +66,6 @@
   white-space: nowrap;
 }
 
-.count {
-  white-space: nowrap;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -76,12 +76,6 @@
 .placeholder {
   display: grid;
   gap: var(--space-4);
-}
-
-main kbd {
-  @media (hover: none) {
-    display: none;
-  }
 }
 
 /* Scan */
@@ -321,12 +315,4 @@ main kbd {
     margin-inline-start: auto;
     text-align: end;
   }
-}
-
-/* Queue */
-
-.outcome {
-  min-height: 1.5em;
-  margin: 0;
-  color: var(--fg-muted);
 }

@@ -37,10 +37,6 @@ describe("reading without a session", () => {
     expect((await get("/api/source?id=private", { cookie })).status).toBe(200);
     expect((await get("/scan/private/p01-c01", { cookie })).headers.get("cache-control")).toContain("private");
   });
-
-  it("does not hand out a queue", async () => {
-    expect((await get("/api/next")).status).toBe(401);
-  });
 });
 
 describe("/api/library", () => {
