@@ -76,6 +76,10 @@ export async function currentUser(
     .first<{ id: string; name: string }>();
 }
 
+export async function deleteExpiredSessions(db: D1Database, now: number): Promise<void> {
+  await db.prepare("DELETE FROM sessions WHERE expires_at <= ?1").bind(now).run();
+}
+
 export async function closeSession(env: Env, request: Request): Promise<void> {
   const token = getCookie(request.headers.get("cookie"), COOKIE);
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?1").bind(await sha256(token)).run();

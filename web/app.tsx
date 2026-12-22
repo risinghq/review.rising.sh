@@ -5,6 +5,7 @@ import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
 import { createMemo, Errored, Loading, Match, onSettled, Show, Switch } from "solid-js";
 
+import { SIGN_IN_PATH, type SignInError } from "../src/routes.ts";
 import { ApiError, getUser, signOut, type User } from "./api.ts";
 import { SignIn } from "./chunk.tsx";
 import { Library } from "./library.tsx";
@@ -13,7 +14,8 @@ import { startRouter, url } from "./router.ts";
 
 export function App() {
   onSettled(startRouter);
-  const user = createMemo(() => getUser());
+  // Reading needs no account, so a failed lookup leaves the person signed out.
+  const user = createMemo(() => getUser().catch(() => null));
   const path = createMemo(() => url().pathname);
   const source = createMemo(() => /^\/leer\/([^/]+)$/.exec(path())?.[1]);
 
@@ -24,11 +26,9 @@ export function App() {
         actions={
           <>
             <Scheme />
-            <Errored fallback={null}>
-              <Loading>
-                <Account user={user()} />
-              </Loading>
-            </Errored>
+            <Loading>
+              <Account user={user()} />
+            </Loading>
           </>
         }
       />
@@ -38,6 +38,9 @@ export function App() {
             <Switch fallback={<NotFound />}>
               <Match when={path() === "/"}>
                 <Library />
+              </Match>
+              <Match when={path() === SIGN_IN_PATH}>
+                <SignInFailed reason={url().searchParams.get("error")} />
               </Match>
               <Match when={source()}>{(id) => <Reader id={id()} user={user()} />}</Match>
             </Switch>
@@ -85,7 +88,7 @@ function Scheme() {
       variant="ghost"
       class="scheme"
       aria-label="Cambiar entre claro y oscuro"
-      onClick={(event) => setScheme(getScheme() === "dark" ?"light" : "dark", centreOf(event.currentTarget))}
+      onClick={(event) => setScheme(getScheme() === "dark" ? "light" : "dark", centreOf(event.currentTarget))}
     >
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -104,6 +107,20 @@ function Placeholder() {
     </div>
   );
 }
+
+const SIGN_IN_ERRORS: Record<SignInError, string> = {
+  expired: "El intento de entrar caducó. Prueba otra vez.",
+  unavailable: "El servicio con el que intentaste entrar no responde. Prueba otra vez o usa el otro.",
+  rejected: "No pudimos confirmar tu cuenta. Prueba otra vez o usa la otra opción.",
+};
+
+const SignInFailed = (props: { reason: string | null }) => (
+  <EmptyState
+    title={props.reason ? "No se pudo entrar" : "Entrar"}
+    description={SIGN_IN_ERRORS[props.reason as SignInError]}
+    actions={<SignIn />}
+  />
+);
 
 const NotFound = () => (
   <EmptyState title="Esta página no existe" description="Puede que el enlace esté incompleto." actions={<LinkButton href="/">Ver los apuntes</LinkButton>} />

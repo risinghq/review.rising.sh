@@ -1,4 +1,4 @@
-import { currentUser } from "./account.ts";
+import { currentUser, deleteExpiredSessions } from "./account.ts";
 import { handleAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { exportChanged } from "./export.ts";
@@ -70,6 +70,8 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(_controller, env): Promise<void> {
-    await exportChanged(env, unixNow());
+    const now = unixNow();
+    await deleteExpiredSessions(env.DB, now);
+    await exportChanged(env, now);
   },
 } satisfies ExportedHandler<Env>;

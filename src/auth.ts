@@ -3,7 +3,8 @@ import {
   randomToken, userForIdentity,
 } from "./account.ts";
 import type { Env } from "./env.ts";
-import { fail, redirect } from "./http.ts";
+import { fail, redirect, sameOrigin } from "./http.ts";
+import { type SignInError, signInErrorPath } from "./routes.ts";
 
 const FLOW_COOKIE = "rv_oauth";
 const FLOW_SECONDS = 600;
@@ -72,7 +73,7 @@ function readFlow(header: string | null): Flow | null {
 async function start(request: Request, env: Env, provider: Provider): Promise<Response> {
   const config = PROVIDERS[provider];
   const { id, secret } = config.credentials(env);
-  if (!id || !secret) return fail(503, "provider_unavailable", "Este inicio de sesión no está configurado.");
+  if (!id || !secret) return redirect(signInErrorPath("unavailable"));
   const origin = new URL(request.url).origin;
   const flow: Flow = { provider, state: randomToken(16), verifier: randomToken(32) };
   const challenge = base64url(
@@ -131,22 +132,15 @@ async function exchange(env: Env, provider: Provider, origin: string, code: stri
 async function callback(request: Request, env: Env, provider: Provider, now: number): Promise<Response> {
   const url = new URL(request.url);
   const spent = flowCookie("", 0);
-  const refuse = (status: number, reason: string, error: string) => {
-    const response = fail(status, reason, error);
-    response.headers.append("Set-Cookie", spent);
-    return response;
-  };
+  const refuse = (error: SignInError) => redirect(signInErrorPath(error), [spent]);
   const flow = readFlow(request.headers.get("cookie"));
-  if (!flow || flow.provider !== provider)
-    return refuse(400, "flow_missing", "El inicio de sesión caducó. Vuelve a intentarlo.");
-  if (url.searchParams.get("state") !== flow.state)
-    return refuse(400, "state_mismatch", "El inicio de sesión no coincide con el que empezaste.");
+  if (!flow || flow.provider !== provider) return refuse("expired");
+  if (url.searchParams.get("state") !== flow.state) return refuse("expired");
   if (url.searchParams.has("error")) return redirect("/", [spent]);
   const code = url.searchParams.get("code");
-  if (!code || code.length > 2048) return refuse(400, "code_missing", "El proveedor no devolvió un código.");
+  if (!code || code.length > 2048) return refuse("rejected");
   const result = await exchange(env, provider, url.origin, code, flow.verifier);
-  if (result === "unavailable") return refuse(502, "provider_failed", "El proveedor no respondió. Inténtalo de nuevo.");
-  if (result === "rejected") return refuse(400, "code_rejected", "El proveedor rechazó el inicio de sesión.");
+  if (result === "unavailable" || result === "rejected") return refuse(result);
   const userId = await userForIdentity(env.DB, provider, result.subject, result.name, now);
   return redirect("/", [await openSession(env, userId, now), spent]);
 }
@@ -154,6 +148,7 @@ async function callback(request: Request, env: Env, provider: Provider, now: num
 export async function handleAuth(request: Request, env: Env, now: number): Promise<Response> {
   const [, name = "", action] = new URL(request.url).pathname.split("/").filter(Boolean);
   if (name === "logout" && request.method === "POST") {
+    if (!sameOrigin(request)) return fail(403, "origin", "Origen no permitido.");
     await closeSession(env, request);
     return redirect("/", [clearedCookie()]);
   }
