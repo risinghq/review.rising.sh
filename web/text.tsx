@@ -2,9 +2,8 @@ import katex from "katex";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
 import type { Piece } from "./diff.ts";
-import { reflow } from "./reflow.ts";
+import { type Block, blocks } from "./reflow.ts";
 
-const HEADING = /^(#{1,6} .*)$/m;
 const MATH = /(\$\$[\s\S]+?\$\$|\$[^$]+\$)/;
 const EMPHASIS = /(\*\*[^*\n]+\*\*|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<!\w)_[^_\n]+_(?!\w))/;
 
@@ -56,34 +55,37 @@ function watchOverflow(root: HTMLElement) {
   return () => observer.disconnect();
 }
 
+function TextBlock(props: Block) {
+  if (props.kind === "heading")
+    return (
+      <p class="transcript-heading">
+        <Inline text={props.text} />
+      </p>
+    );
+  if (props.kind === "quote")
+    return (
+      <blockquote class="transcript-body transcript-quote">
+        <Inline text={props.text} />
+      </blockquote>
+    );
+  return (
+    <div class="transcript-body">
+      <Inline text={props.text} />
+    </div>
+  );
+}
+
 /**
- * A transcript with its headings, emphasis and formulas typeset. Lists and
- * tables keep their characters, and a formula KaTeX rejects shows as written.
+ * A transcript with its headings, quotes, emphasis and formulas typeset. Lists
+ * and tables keep their characters, and a formula KaTeX rejects shows as written.
  */
 export function Transcript(props: { text: string }) {
-  const blocks = createMemo(() =>
-    props.text
-      .split(HEADING)
-      .map((block) => block.replace(/^\n+|\s+$/g, ""))
-      .filter(Boolean),
-  );
+  const parts = createMemo(() => blocks(props.text));
   const [root, setRoot] = createSignal<HTMLElement>();
   createEffect(root, (element) => (element ? watchOverflow(element) : undefined));
   return (
     <div class="transcript" ref={setRoot}>
-      <For each={blocks()}>
-        {(block) =>
-          HEADING.test(block) && !block.includes("\n") ? (
-            <p class="transcript-heading">
-              <Inline text={block.replace(/^#+ /, "")} />
-            </p>
-          ) : (
-            <div class="transcript-body">
-              <Inline text={reflow(block)} />
-            </div>
-          )
-        }
-      </For>
+      <For each={parts()}>{(block) => <TextBlock kind={block.kind} text={block.text} />}</For>
     </div>
   );
 }
