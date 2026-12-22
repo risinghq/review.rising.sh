@@ -1,6 +1,6 @@
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
-import { Site, SiteFooter, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
+import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
 import { createMemo, Errored, Loading, Match, onSettled, Show, Switch } from "solid-js";
 
@@ -62,14 +62,6 @@ export function App() {
           </Loading>
         </Errored>
       </main>
-      <SiteFooter
-        bottom={
-          <p>
-            Al enviar una revisión la publicas bajo la licencia Apache 2.0. Guardamos tu nombre público del proveedor y tus textos, nada
-            más. Tu nombre aparece como revisor del texto publicado.
-          </p>
-        }
-      />
     </Site>
   );
 }
@@ -89,8 +81,6 @@ function Account(props: { user: User | null }) {
   );
 }
 
-const isDark = () => getScheme() === "dark" || (getScheme() !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-
 function Scheme() {
   return (
     <Button
@@ -98,7 +88,7 @@ function Scheme() {
       variant="ghost"
       class="scheme"
       aria-label="Cambiar entre claro y oscuro"
-      onClick={(event) => setScheme(isDark() ? "light" : "dark", centreOf(event.currentTarget))}
+      onClick={(event) => setScheme(getScheme() === "dark" ?"light" : "dark", centreOf(event.currentTarget))}
     >
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />

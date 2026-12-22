@@ -19,9 +19,10 @@ const FILTERS = [
 const isOpen = (chunk: ReadChunk) => chunk.status !== "checked" || chunk.proposal !== null;
 const anchor = (chunk: ReadChunk) => chunk.id.split("/")[1]!;
 
-function label(chunk: ReadChunk): { text: string; tone: Tone } {
+/** What a reader should know about the text. A reviewed text needs no label. */
+function label(chunk: ReadChunk): { text: string; tone: Tone } | undefined {
   if (chunk.proposal !== null) return { text: "Corrección propuesta", tone: "accent" };
-  if (chunk.status === "checked") return { text: "Revisado", tone: "success" };
+  if (chunk.status === "checked") return undefined;
   if (chunk.status === "disputed") return { text: "Dos lecturas", tone: "warning" };
   if (chunk.status === "blurry") return { text: "Escaneo borroso", tone: "warning" };
   return { text: "Sin revisar", tone: "neutral" };
@@ -50,7 +51,7 @@ export function Reader(props: { id: string; user: User | null }) {
         title={data().source.title}
         description={
           <>
-            {data().source.course}. Apuntes de <a href={data().source.url}>{data().source.author}</a>.
+            {data().source.course}, de <a href={data().source.url}>{data().source.author}</a>
           </>
         }
         actions={
@@ -77,7 +78,7 @@ export function Reader(props: { id: string; user: User | null }) {
         fallback={
           <EmptyState
             title={filter() === "open" ? "No queda nada pendiente" : "Aún no hay fragmentos revisados"}
-            description={filter() === "open" ? "Puedes seguir leyendo y corregir cualquier fragmento." : "Un fragmento queda revisado cuando dos personas coinciden."}
+            description={filter() === "open" ? undefined : "Un fragmento queda revisado cuando dos personas coinciden."}
           />
         }
       >
@@ -127,7 +128,6 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
             fallback={
               <div class="review">
                 <Transcript text={chunk().text} />
-                <p>Entra para enviar tu corrección.</p>
                 <SignIn from={readerPath(chunk().id, true)} />
               </div>
             }
@@ -136,13 +136,11 @@ function Row(props: { chunk: ReadChunk; user: User | null; onChange: (chunk: Rea
           </Show>
         </Show>
         <Show when={!editing()}>
-          <footer>
-            <Status tone={label(chunk()).tone}>{label(chunk()).text}</Status>
+          <div class="chunk-state">
+            <Button onClick={() => setEditing(true)}>Corregir</Button>
+            <Show when={label(chunk())}>{(state) => <Status tone={state().tone}>{state().text}</Status>}</Show>
             <span role="status">{message() ?? (chunk().mine ? "Ya enviaste tu lectura" : "")}</span>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              Corregir
-            </Button>
-          </footer>
+          </div>
         </Show>
       </div>
     </article>
