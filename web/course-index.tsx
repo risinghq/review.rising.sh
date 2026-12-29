@@ -5,6 +5,7 @@ import { For, Show } from "solid-js";
 
 import type { SourceSummary } from "../src/contract.ts";
 import { chapterPath } from "./paths.ts";
+import { SourceLink } from "./source-link.tsx";
 
 export function CourseIndex(props: { sources: SourceSummary[] }) {
   const courses = () => [...Map.groupBy(props.sources, (source) => source.course)];
@@ -23,7 +24,7 @@ function Course(props: { course: string; chapters: SourceSummary[] }) {
     <section class="course">
       <h2>{props.course}</h2>
       <p class="muted">
-        <a href={first().url}>{first().author}</a>
+        <SourceLink source={first()} />
         <Show when={first().licence}>{(licence) => <>, {licence()}</>}</Show>
       </p>
       <ol class="chapters">

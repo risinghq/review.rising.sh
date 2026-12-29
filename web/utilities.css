@@ -1,3 +1,11 @@
+.interface-link {
+  text-decoration: none;
+
+  &:is(:hover, :focus-visible) {
+    color: var(--accent);
+  }
+}
+
 .muted {
   margin: 0;
   color: var(--fg-muted);
