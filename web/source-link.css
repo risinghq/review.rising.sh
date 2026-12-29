@@ -5,5 +5,5 @@
   height: 1em;
   vertical-align: -0.125em;
   background: currentColor;
-  mask: url("@tabler/icons/icons/outline/arrow-up-right.svg") center / contain no-repeat;
+  mask: url("@tabler/icons/outline/arrow-up-right.svg") center / contain no-repeat;
 }
