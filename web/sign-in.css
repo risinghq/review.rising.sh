@@ -1,0 +1,54 @@
+.sign-in {
+  max-width: 23rem;
+  margin: clamp(2rem, 12vh, 8rem) auto 0;
+  display: grid;
+  gap: var(--space-5);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 9vw, var(--text-3xl));
+    font-weight: 500;
+    line-height: var(--leading-heading);
+  }
+
+  [role="alert"] {
+    margin: 0;
+    color: var(--danger);
+  }
+
+  .interface-link {
+    justify-self: center;
+    align-content: center;
+    min-height: var(--control-base);
+    color: var(--accent);
+  }
+}
+
+.providers {
+  display: grid;
+  gap: var(--space-3);
+
+  a {
+    min-height: 3rem;
+    font-size: var(--text-base);
+    gap: var(--space-3);
+  }
+
+  span {
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentColor;
+    mask: var(--provider-icon) center / contain no-repeat;
+  }
+
+  .google-icon {
+    --provider-icon: url("@tabler/icons/filled/brand-google.svg");
+  }
+
+  .github-icon {
+    --provider-icon: url("@tabler/icons/filled/brand-github.svg");
+  }
+}

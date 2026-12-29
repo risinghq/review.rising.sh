@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { chapterAt, chapterPath, chunkPath, movedTo, pageAt, pagePath } from "../web/paths.ts";
+import { chapterAt, chapterPath, chunkPath, movedTo, pageAt, pagePath, readerReturn, signInPath } from "../web/paths.ts";
+
+describe("sign-in links", () => {
+  it("keeps the correction and its fragment through sign-in", () => {
+    const path = chunkPath("landi-01/p02-c03", true);
+    const login = new URL(signInPath(path), "https://review.rising.sh");
+    expect(login.pathname).toBe("/entrar");
+    expect(readerReturn(login.searchParams.get("volver"))).toBe(path);
+  });
+
+  it.each([null, "/", "/entrar", "/auth/logout", "//example.org", "/leer/../auth/logout"])(
+    "falls back to the library for %s", (path) => expect(readerReturn(path)).toBe("/"),
+  );
+});
 
 describe("paths", () => {
   it("reads back the chapter it links", () => {
