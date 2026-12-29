@@ -1,3 +1,5 @@
+import "./account.css";
+
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState } from "@risinghq/ui/solid/elements";
 import { Dialog } from "@risinghq/ui/solid/overlay";

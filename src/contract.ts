@@ -26,8 +26,19 @@ export interface Source {
 export interface SourceSummary extends Source {
   /** How many chunks wait for review. */
   open: number;
-  /** The first chunk, whose scan stands for the source. */
-  cover: string | null;
+}
+
+type ChapterLink = Pick<Source, "id" | "title">;
+
+export interface Neighbours {
+  previous: ChapterLink | null;
+  next: ChapterLink | null;
+}
+
+export interface Chapter {
+  source: Source;
+  neighbours: Neighbours;
+  chunks: ReadChunk[];
 }
 
 /** What reviews decide about a chunk. */
