@@ -1,8 +1,9 @@
 import "./account.css";
 
+import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState } from "@risinghq/ui/solid/elements";
-import { Dialog } from "@risinghq/ui/solid/overlay";
+import { Dialog, Popover } from "@risinghq/ui/solid/overlay";
 import { createSignal, Show } from "solid-js";
 
 import type { User } from "../src/contract.ts";
@@ -45,7 +46,10 @@ export const SignInPage = (props: { error: string | null }) => (
 /** The header's account: who is signed in, or the way in. */
 export function Account(props: { user: User | null }) {
   const [error, setError] = createSignal<string>();
+
   const leave = async () => {
+    setError(undefined);
+
     try {
       await signOut();
       location.reload();
@@ -56,14 +60,20 @@ export function Account(props: { user: User | null }) {
   return (
     <Show when={props.user} fallback={<Dialog trigger="Entrar" title="Entrar"><SignIn /></Dialog>}>
       {(user) => (
-        <>
-          <Show when={error()} fallback={<span class="user">{user().name}</span>}>
-            {(message) => <span role="alert">{message()}</span>}
-          </Show>
-          <Button size="sm" variant="ghost" onClick={leave}>
-            Salir
-          </Button>
-        </>
+        <div class="account">
+          <Popover
+            variant="ghost"
+            trigger={<Avatar name={user().name} />}
+            title={<span class="account-name">{user().name}</span>}
+          >
+            <div class="account-actions">
+              <span role="alert">{error()}</span>
+              <Button pendingAnnouncement="Saliendo…" onClick={leave}>
+                Salir
+              </Button>
+            </div>
+          </Popover>
+        </div>
       )}
     </Show>
   );
