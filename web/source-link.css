@@ -1,0 +1,9 @@
+.source-link::after {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background: currentColor;
+  mask: url("@tabler/icons/icons/outline/arrow-up-right.svg") center / contain no-repeat;
+}
