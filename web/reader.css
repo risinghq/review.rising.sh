@@ -1,0 +1,103 @@
+.chapter-heading {
+  margin-block-end: var(--space-6);
+
+  h1 {
+    margin: var(--space-2) 0;
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    line-height: 1.15;
+  }
+
+  .pending {
+    margin-inline-start: var(--space-4);
+  }
+}
+
+.reader-bar, .pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reader-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 2;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pager {
+  white-space: nowrap;
+
+  select {
+    min-height: 2.75rem;
+    padding-inline: var(--space-2);
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  button[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  button[aria-label^="Página"] {
+    min-width: 2.75rem;
+    font-size: var(--text-xl);
+  }
+}
+
+.sheet {
+  --reader-top: calc(var(--header-height) + 5rem);
+  --column-gap: var(--space-8);
+  scroll-margin-top: var(--reader-top);
+}
+
+.column-headings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--column-gap);
+  padding-block-start: var(--space-5);
+  font-weight: var(--weight-strong);
+  color: var(--fg-muted);
+}
+
+.sheet:not([data-view="both"]) {
+  max-width: 48rem;
+  margin-inline: auto;
+
+  .column-headings { display: none; }
+}
+
+@media (width < 48rem) {
+  .sheet { --reader-top: calc(var(--header-height) + 8.5rem); }
+  .column-headings { display: none; }
+  .reader-bar { justify-content: center; }
+  .pager { gap: var(--space-1); }
+}
+
+.neighbours {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-block-start: var(--space-16);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--border);
+
+  a > span {
+    display: block;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .next {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+}

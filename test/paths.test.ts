@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chapterAt, chapterPath, chunkPath, movedTo } from "../web/paths.ts";
+import { chapterAt, chapterPath, chunkPath, movedTo, pageAt, pagePath } from "../web/paths.ts";
 
 describe("paths", () => {
   it("reads back the chapter it links", () => {
@@ -22,5 +22,21 @@ describe("paths", () => {
     ["/leer/landi-01?chunk=landi-01/p02-c03", undefined],
   ])("sends %s to %s", (old, now) => {
     expect(movedTo(new URL(old, "https://review.rising.sh"))).toBe(now);
+  });
+});
+
+describe("reader pages", () => {
+  const chunks = [{ id: "s/p02-c01", page: 2 }, { id: "s/p05-c04", page: 5 }];
+  const base = "https://review.rising.sh";
+
+  it("shares the actual page number even when pages are missing", () => {
+    expect(pageAt(new URL(pagePath("s", 5), base), chunks)).toBe(5);
+    expect(pageAt(new URL(pagePath("s", 3), base), chunks)).toBe(2);
+    expect(pageAt(new URL(base), [])).toBeUndefined();
+  });
+
+  it("opens the page of a correction or an old page anchor", () => {
+    expect(pageAt(new URL(chunkPath("s/p05-c04", true), base), chunks)).toBe(5);
+    expect(pageAt(new URL("/leer/s#pagina-5", base), chunks)).toBe(5);
   });
 });

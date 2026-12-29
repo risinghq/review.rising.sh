@@ -58,17 +58,12 @@ export function App() {
 }
 
 const Logo = () => (
-  <SiteLogo href="/" aria-label="rising.sh / Review, inicio">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        fill-rule="evenodd"
-        d="M12 22A7 7 0 0 1 5 15A8 8 0 0 1 8 8A6 6 0 0 0 10 1A15 15 0 0 1 19 15A7 7 0 0 1 12 22ZM9 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z"
-      />
+  <SiteLogo href="/" aria-label="Apuntes, inicio">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <ellipse cx="12" cy="12" rx="13" ry="3" transform="rotate(40 12 12)" />
     </svg>
-    <span>
-      rising.sh <span class="product">/ Review</span>
-    </span>
+    <span>Apuntes <span class="product">/ Revisión</span></span>
   </SiteLogo>
 );
 

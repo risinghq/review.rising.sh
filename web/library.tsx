@@ -1,3 +1,5 @@
+import "./library.css";
+
 import { EmptyState } from "@risinghq/ui/solid/elements";
 import { createMemo, For, Show } from "solid-js";
 
@@ -13,7 +15,10 @@ export function Library() {
   useTitle(() => "Apuntes");
   return (
     <>
-      <h1 class="visually-hidden">Apuntes</h1>
+      <header class="library-heading">
+        <h1>Apuntes</h1>
+        <p>Elige un capítulo para comparar la transcripción con el manuscrito y corregir errores.</p>
+      </header>
       <For each={byCourse(sources())} fallback={<EmptyState title="Todavía no hay apuntes" />}>
         {([course, chapters]) => (
           <section class="course">
@@ -22,9 +27,9 @@ export function Library() {
               <a href={chapters[0]!.url}>{chapters[0]!.author}</a>
               <Show when={chapters[0]!.licence}>{(licence) => <>, {licence()}</>}</Show>
             </p>
-            <ul class="chapters">
+            <ol class="chapters">
               <For each={chapters}>{(chapter) => <Chapter chapter={chapter} />}</For>
-            </ul>
+            </ol>
           </section>
         )}
       </For>
@@ -38,14 +43,11 @@ const note = (chapter: SourceSummary) =>
 function Chapter(props: { chapter: SourceSummary }) {
   return (
     <li>
-      <div class="scan cover">
-        <Show when={props.chapter.cover}>
-          {/* A signed-out reader gets no scan of a chapter that is not public yet. */}
-          {(cover) => <img src={`/scan/${cover()}`} alt="" loading="lazy" decoding="async" onError={(event) => event.currentTarget.remove()} />}
-        </Show>
-      </div>
-      <a href={chapterPath(props.chapter.id)}>{props.chapter.title}</a>
-      <Show when={note(props.chapter)}>{(text) => <p class="muted">{text()}</p>}</Show>
+      <a href={chapterPath(props.chapter.id)}>
+        <span>{props.chapter.title}</span>
+        <Show when={note(props.chapter)}>{(text) => <span class="muted">{text()}</span>}</Show>
+        <span aria-hidden="true">→</span>
+      </a>
     </li>
   );
 }

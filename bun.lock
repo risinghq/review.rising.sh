@@ -5,8 +5,7 @@
     "": {
       "name": "review-rising-sh",
       "dependencies": {
-        "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-        "@fontsource-variable/source-serif-4": "^5.3.2",
+        "@fontsource-variable/jost": "^6.0.0",
         "@fontsource/ibm-plex-mono": "^5.3.2",
         "@risinghq/ui": "^0.0.10",
         "@solidjs/web": "^2.0.6",
@@ -116,9 +115,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@fontsource-variable/ibm-plex-sans": ["@fontsource-variable/ibm-plex-sans@5.3.1", "", {}, "sha512-q1+RXYULMId4Bi579nef8g5v1frmpfniMguOQrVzENha/xDrXlwP2WNl6hkZuNm0lLfHKHIaxVpZX85TKnaoyw=="],
-
-    "@fontsource-variable/source-serif-4": ["@fontsource-variable/source-serif-4@5.3.2", "", {}, "sha512-Ln8jJcT7PsLnzDs2t3VdebJxi6VLGaRdHSpeuKq5rAj3i4hBLloJtC66t087eMi3SolETmmXKEh8XsmdmLopAg=="],
+    "@fontsource-variable/jost": ["@fontsource-variable/jost@6.0.0", "", {}, "sha512-YdvuoEE44E4WqpBJLtZCbcEuMQ1PHftI76tzY76wPbkkFGpRAJnnR7C5I2gDHID9ish2T5kyonlq8JgoT5vq6A=="],
 
     "@fontsource/ibm-plex-mono": ["@fontsource/ibm-plex-mono@5.3.2", "", {}, "sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w=="],
 

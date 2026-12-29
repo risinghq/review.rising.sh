@@ -1,3 +1,5 @@
+import "./review.css";
+
 import { Button } from "@risinghq/ui/solid/button";
 import { Note } from "@risinghq/ui/solid/elements";
 import { TextareaField } from "@risinghq/ui/solid/field";
@@ -19,8 +21,6 @@ interface ReviewProps {
   chunk: Reading;
   /** Shows the text box instead of the readings. */
   editing: boolean;
-  /** The readings offer a way out. The text box always does. */
-  dismissable: boolean;
   onEdit: () => void;
   onCancel: () => void;
   onDone: (outcome: Settled, sent: string) => void;
@@ -57,7 +57,7 @@ export function Review(props: ReviewProps) {
             sending={sending()}
             onSend={send}
             onEdit={props.onEdit}
-            onCancel={props.dismissable ? props.onCancel : undefined}
+            onCancel={props.onCancel}
           />
         }
       >
@@ -79,7 +79,7 @@ interface ReadingsProps {
   sending: boolean;
   onSend: (text: string, choice: Choice) => void;
   onEdit: () => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
 /** The transcription, or two readings of it with their differences marked. */
@@ -128,11 +128,9 @@ function Readings(props: ReadingsProps) {
         <Button disabled={props.sending} onClick={props.onEdit}>
           Corregir
         </Button>
-        <Show when={props.onCancel}>
-          <Button variant="ghost" onClick={() => props.onCancel?.()}>
-            Cancelar
-          </Button>
-        </Show>
+        <Button variant="ghost" disabled={props.sending} onClick={props.onCancel}>
+          Cancelar
+        </Button>
       </div>
     </>
   );
@@ -151,11 +149,13 @@ function Editor(props: EditorProps) {
   return (
     <>
       <div class="preview" aria-label="Vista previa" role="region">
+        <span class="muted">Vista previa</span>
         <Transcript text={props.draft} />
       </div>
       <TextareaField
         class="editor"
         label="Transcripción"
+        disabled={props.sending}
         description="Las fórmulas van en LaTeX, entre $ o $$."
         value={props.draft}
         spellcheck={false}
@@ -163,14 +163,14 @@ function Editor(props: EditorProps) {
         onValueChange={(draft) => props.onInput(draft)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) props.onSend();
-          if (event.key === "Escape") props.onCancel();
+          if (event.key === "Escape" && !props.sending) props.onCancel();
         }}
       />
       <div class="actions">
         <Button variant="primary" disabled={props.sending || !props.draft.trim()} onClick={() => props.onSend()}>
-          Enviar corrección
+          {props.sending ? "Enviando…" : "Enviar corrección"}
         </Button>
-        <Button variant="ghost" onClick={() => props.onCancel()}>
+        <Button variant="ghost" disabled={props.sending} onClick={() => props.onCancel()}>
           Cancelar
         </Button>
       </div>

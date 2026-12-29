@@ -1,0 +1,21 @@
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-4);
+
+  > :not(button) {
+    width: 100%;
+  }
+}
+
+.reading + .reading,
+.reading + .reading + .actions {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--border);
+}
+
+.editor textarea {
+  min-height: 12rem;
+  font-family: var(--font-mono);
+}

@@ -22,3 +22,16 @@ export function movedTo({ pathname, searchParams }: URL): string | undefined {
   const chunk = pathname === "/" ? searchParams.get("chunk") : null;
   return chunk ? chunkPath(chunk, true) : undefined;
 }
+
+export function pagePath(source: string, page: number) {
+  return chapterPath(source) + "?pagina=" + page;
+}
+
+export function pageAt(location: URL, chunks: readonly { id: string; page: number }[]) {
+  const fragment = location.hash.slice(1);
+  const linked = chunks.find((chunk) => chunk.id.split("/")[1] === fragment);
+  if (linked) return linked.page;
+
+  const requested = Number(fragment.match(/^pagina-(\d+)$/)?.[1] ?? location.searchParams.get("pagina"));
+  return chunks.find((chunk) => chunk.page === requested)?.page ?? chunks[0]?.page;
+}
