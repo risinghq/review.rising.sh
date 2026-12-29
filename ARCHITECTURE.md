@@ -45,7 +45,7 @@ the text a page at a time.
 
 Each component imports its own adjacent stylesheet. The [theme](web/theme.css)
 sets the shared UI tokens. The [logo](web/logo.tsx) uses the mark from
-[CAE Física's header](https://github.com/caefisica/web/blob/master/layouts/_partials/ui/logo.html).
+[the @caefisica header](https://github.com/caefisica/web/blob/master/layouts/_partials/ui/logo.html).
 
 ## Chunk states
 
