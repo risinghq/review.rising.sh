@@ -1,11 +1,13 @@
+import "katex/dist/katex.min.css";
+
 import { SegmentedControl } from "@risinghq/ui/solid/choice";
 import { EmptyState } from "@risinghq/ui/solid/elements";
 import { PageHeader } from "@risinghq/ui/solid/layout";
 import { Select } from "@risinghq/ui/solid/select";
 import { createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
 
-import { isOpen, type ReadChunk, type User } from "../src/contract.ts";
-import { getLibrary, getSource } from "./api.ts";
+import { isOpen, type ReadChunk, type Source, type User } from "../src/contract.ts";
+import { getLibrary } from "./api.ts";
 import { Chunk, isPending } from "./chunk.tsx";
 import { chapterPath } from "./paths.ts";
 import { useTitle } from "./router.ts";
@@ -15,8 +17,8 @@ type Filter = "all" | "open" | "checked";
 const ids = (chunks: ReadChunk[]) => new Set(chunks.map((chunk) => chunk.id));
 
 /** A chapter: its scans and their texts, page by page. */
-export function Reader(props: { id: string; user: User | null }) {
-  const data = createMemo(() => getSource(props.id));
+export function Reader(props: { chapter: { source: Source; chunks: ReadChunk[] }; user: User | null }) {
+  const data = () => props.chapter;
   useTitle(() => data().source.title);
 
   const [chunks, setChunks] = createSignal(() => data().chunks);
@@ -95,7 +97,7 @@ export function Reader(props: { id: string; user: User | null }) {
       {/* The chapter reads the same without its neighbours, so it neither waits for them nor fails with them. */}
       <Errored fallback={null}>
         <Loading>
-          <Neighbours id={props.id} />
+          <Neighbours id={data().source.id} />
         </Loading>
       </Errored>
       <ScrollToHash />
