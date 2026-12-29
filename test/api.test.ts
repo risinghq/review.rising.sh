@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { openSession } from "../src/account.ts";
+import { openSession, userForIdentity } from "../src/account.ts";
 import type { Env } from "../src/env.ts";
 import worker from "../src/index.ts";
 import { memoryD1 } from "./d1.ts";
@@ -11,6 +11,12 @@ let cookie: string;
 
 const get = (path: string, headers: Record<string, string> = {}) => worker.fetch(new Request(ORIGIN + path, { headers }), env);
 
+async function signIn(subject: string) {
+  const now = Math.floor(Date.now() / 1000);
+  const id = await userForIdentity(env.DB, "google", subject, subject, now);
+  return (await openSession(env, id, now)).split(";")[0]!;
+}
+
 beforeEach(async () => {
   const db = memoryD1();
   env = { DB: db, SESSION_DAYS: "30", REVIEWS_PER_MINUTE: "20", SCANS: { get: async () => ({ body: "png" }) } } as unknown as Env;
@@ -20,8 +26,7 @@ beforeEach(async () => {
       .prepare("INSERT INTO chunks (id, source, page, status, text, sharpness, agreement) VALUES (?1 || '/p01-c01', ?1, 1, 'checked', '$n$', 30, 1)")
       .bind(source)
       .run();
-  await db.prepare("INSERT INTO users (id, name, created) VALUES ('ana', 'Ana', 0)").run();
-  cookie = (await openSession(env, "ana", Math.floor(Date.now() / 1000))).split(";")[0]!;
+  cookie = await signIn("Ana");
 });
 
 describe("reading without a session", () => {
@@ -51,6 +56,25 @@ describe("/api/review", () => {
     const response = await post(review, { cookie, origin: ORIGIN });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: "checked", text: "$n$", proposal: null });
+  });
+
+  it("counts a returning reviewer once and accepts a second account's confirmation", async () => {
+    await env.DB.prepare("UPDATE chunks SET status = 'disputed' WHERE id = ?1").bind(review.chunk).run();
+    const edit = { ...review, choice: "edit", text: "$m$" };
+
+    for (const session of [cookie, await signIn("Ana")]) {
+      const response = await post(edit, { cookie: session, origin: ORIGIN });
+      expect(await response.json()).toMatchObject({ status: "disputed" });
+    }
+
+    const second = await signIn("Luis");
+    const source = await get("/api/source?id=s", { cookie: second });
+    expect(await source.json()).toMatchObject({ chunks: [{ mine: null }] });
+
+    const confirmation = await post(edit, { cookie: second, origin: ORIGIN });
+    expect(await confirmation.json()).toMatchObject({ status: "checked", text: edit.text });
+    const updated = await get("/api/source?id=s", { cookie });
+    expect(await updated.json()).toMatchObject({ chunks: [{ text: edit.text, mine: edit.text }] });
   });
 
   it.each([
