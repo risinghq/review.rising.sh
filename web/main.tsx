@@ -3,7 +3,6 @@ import "@risinghq/ui/theme/components.css";
 import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource/ibm-plex-mono/400.css";
-import "katex/dist/katex.min.css";
 import "./app.css";
 
 import { render } from "@solidjs/web";

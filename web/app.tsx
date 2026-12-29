@@ -2,15 +2,16 @@ import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
 import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
-import { createMemo, Errored, Loading, Match, onSettled, Switch } from "solid-js";
+import { createMemo, Errored, lazy, Loading, Match, onSettled, Switch } from "solid-js";
 
 import { SIGN_IN_PATH } from "../src/routes.ts";
 import { Account, SignIn, SignInPage } from "./account.tsx";
-import { ApiError, getUser } from "./api.ts";
+import { ApiError, getSource, getUser } from "./api.ts";
 import { Library } from "./library.tsx";
 import { chapterAt } from "./paths.ts";
-import { Reader } from "./reader.tsx";
 import { startRouter, url } from "./router.ts";
+
+const Reader = lazy(() => import("./reader.tsx"), { export: "Reader" });
 
 export function App() {
   onSettled(startRouter);
@@ -42,7 +43,12 @@ export function App() {
               <Match when={path() === SIGN_IN_PATH}>
                 <SignInPage error={url().searchParams.get("error")} />
               </Match>
-              <Match when={source()}>{(id) => <Reader id={id()} user={user()} />}</Match>
+              <Match when={source()}>
+                {(id) => {
+                  const chapter = createMemo(() => getSource(id()));
+                  return <Reader chapter={chapter()} user={user()} />;
+                }}
+              </Match>
             </Switch>
           </Loading>
         </Errored>
