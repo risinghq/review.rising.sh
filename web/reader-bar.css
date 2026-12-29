@@ -1,0 +1,17 @@
+.reader-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: sticky;
+  top: var(--header-height);
+  z-index: 2;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+}
+
+@media (width < 48rem) {
+  .reader-bar { justify-content: center; }
+}

@@ -1,0 +1,19 @@
+.neighbours {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-block-start: var(--space-16);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--border);
+
+  a > span {
+    display: block;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .next {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+}

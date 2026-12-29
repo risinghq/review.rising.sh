@@ -25,6 +25,28 @@ PDF ─ transcribe.py ─> store folder ─ load.ts ─> R2 (scans), D1 (chunks)
 | Checked texts to D1 | `scripts/publish-bot.ts` | Only chunks that no person has reviewed change. |
 | D1 to GitHub | `src/export.ts` | Only published sources leave. A chunk counts as exported once its pull request exists. |
 
+## Reading a chapter
+
+The [router](web/router.ts) restores the link after sign-in. The
+[reader](web/reader.tsx) opens the page containing a linked fragment, then
+falls back to the requested manuscript page or the first available page.
+Page numbers can skip missing scans.
+
+[The library queries](src/library.ts) count open fragments for the course
+index. A chapter request fetches its own text and two links within the same
+course. The [indexes](migrations/0004_reader_indexes.sql) cover pending
+fragments and chapter order. The order breaks ties by source ID.
+
+The browser keeps one chapter's text so page turns need no API call.
+Only the selected page mounts [fragments](web/chunk.tsx), renders formulas
+and requests [scans](web/scan.tsx). If chapters grow to book length, keep
+the page numbers and pending counts in the chapter response and fetch
+the text a page at a time.
+
+Each component imports its own adjacent stylesheet. The [theme](web/theme.css)
+sets the shared UI tokens. The [logo](web/logo.tsx) uses the mark from
+[CAE Física's header](https://github.com/caefisica/web/blob/master/layouts/_partials/ui/logo.html).
+
 ## Chunk states
 
 | Status | Meaning |

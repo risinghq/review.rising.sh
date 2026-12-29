@@ -1,6 +1,8 @@
+import "./app.css";
+
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
-import { Site, SiteHeader, SiteLogo } from "@risinghq/ui/solid/shell";
+import { Site, SiteHeader } from "@risinghq/ui/solid/shell";
 import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
 import { createMemo, Errored, lazy, Loading, Match, onSettled, Switch } from "solid-js";
 
@@ -8,6 +10,7 @@ import { SIGN_IN_PATH } from "../src/routes.ts";
 import { Account, SignIn, SignInPage } from "./account.tsx";
 import { ApiError, getSource, getUser } from "./api.ts";
 import { Library } from "./library.tsx";
+import { Logo } from "./logo.tsx";
 import { chapterAt } from "./paths.ts";
 import { startRouter, url } from "./router.ts";
 
@@ -56,16 +59,6 @@ export function App() {
     </Site>
   );
 }
-
-const Logo = () => (
-  <SiteLogo href="/" aria-label="Apuntes, inicio">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" />
-      <ellipse cx="12" cy="12" rx="13" ry="3" transform="rotate(40 12 12)" />
-    </svg>
-    <span>Apuntes <span class="product">/ Revisión</span></span>
-  </SiteLogo>
-);
 
 function Scheme() {
   return (

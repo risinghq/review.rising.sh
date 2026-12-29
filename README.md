@@ -12,8 +12,8 @@ Licence: Apache 2.0. Every review is published under it.
 
 - A Cloudflare Worker serves the page and the API. D1 holds sources, chunks,
   reviews and accounts. R2 holds the scans.
-- `/` lists the sources and `/leer/<source>` shows a whole source, where signed-in
-  readers review each chunk in place.
+- `/` lists chapters by course. Open a chapter to compare one page at a
+  time, enlarge a scan or sign in to correct a fragment.
 - Anyone reads a source whose `published` flag is set. The flag says its
   licence is settled. The library lists the other sources, but only signed-in
   users open them, and they are never exported.

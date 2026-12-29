@@ -1,30 +1,3 @@
-:root, [data-theme], [data-context] {
-  --font-sans: "Jost Variable", system-ui, sans-serif;
-  --font-display: var(--font-sans);
-  --surface: light-dark(white, #0f1017);
-  --surface-raised: light-dark(#f4f5f8, #191b26);
-  --fg: light-dark(#1f2130, #f4f5f8);
-  --fg-muted: light-dark(#555968, #b8bbcb);
-  --border: light-dark(#e2e4ec, #303345);
-  --accent: light-dark(#4e59c4, #b5b7ed);
-  --accent-fill: var(--accent);
-  --accent-fill-hover: light-dark(#39429d, #c8caf9);
-  --on-accent: light-dark(white, #0f1017);
-  --control-sm-base: 2.75rem;
-  --control-base: 2.75rem;
-}
-
-.site-logo svg { fill: none; }
-
-.site-logo {
-  white-space: nowrap;
-}
-
-.site-logo .product {
-  color: var(--fg-muted);
-  font-weight: 400;
-}
-
 .site > main {
   width: 100%;
   max-width: var(--page-width);
@@ -34,40 +7,10 @@
 }
 
 @media (width < 36rem) {
-  .site-logo .product, .site .user { display: none; }
   .site > main { padding-block-start: var(--space-4); }
 }
 
-.muted {
-  margin: 0;
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.user {
-  max-width: 12ch;
-  overflow: hidden;
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.sign-in,
 .placeholder {
   display: grid;
   gap: var(--space-4);
-}
-
-/* The kit centres an empty state's title, so what sits under it is centred too. */
-[data-slot="empty-actions"] .sign-in {
-  justify-items: center;
-  text-align: center;
 }

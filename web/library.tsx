@@ -1,11 +1,10 @@
-import "./library.css";
-
 import { EmptyState } from "@risinghq/ui/solid/elements";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, For } from "solid-js";
 
 import type { SourceSummary } from "../src/contract.ts";
 import { getLibrary } from "./api.ts";
-import { chapterPath } from "./paths.ts";
+import { CourseIndex } from "./course-index.tsx";
+import { LibraryHeading } from "./library-heading.tsx";
 import { useTitle } from "./router.ts";
 
 const byCourse = (sources: SourceSummary[]) => [...Map.groupBy(sources, (source) => source.course)];
@@ -15,39 +14,10 @@ export function Library() {
   useTitle(() => "Apuntes");
   return (
     <>
-      <header class="library-heading">
-        <h1>Apuntes</h1>
-        <p>Elige un capítulo para comparar la transcripción con el manuscrito y corregir errores.</p>
-      </header>
+      <LibraryHeading />
       <For each={byCourse(sources())} fallback={<EmptyState title="Todavía no hay apuntes" />}>
-        {([course, chapters]) => (
-          <section class="course">
-            <h2>{course}</h2>
-            <p class="muted">
-              <a href={chapters[0]!.url}>{chapters[0]!.author}</a>
-              <Show when={chapters[0]!.licence}>{(licence) => <>, {licence()}</>}</Show>
-            </p>
-            <ol class="chapters">
-              <For each={chapters}>{(chapter) => <Chapter chapter={chapter} />}</For>
-            </ol>
-          </section>
-        )}
+        {([course, chapters]) => <CourseIndex course={course} chapters={chapters} />}
       </For>
     </>
-  );
-}
-
-const note = (chapter: SourceSummary) =>
-  [chapter.open ? `${chapter.open} por revisar` : "", chapter.published ? "" : "Solo con sesión"].filter(Boolean).join(" · ");
-
-function Chapter(props: { chapter: SourceSummary }) {
-  return (
-    <li>
-      <a href={chapterPath(props.chapter.id)}>
-        <span>{props.chapter.title}</span>
-        <Show when={note(props.chapter)}>{(text) => <span class="muted">{text()}</span>}</Show>
-        <span aria-hidden="true">→</span>
-      </a>
-    </li>
   );
 }

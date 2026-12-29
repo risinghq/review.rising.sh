@@ -1,0 +1,15 @@
+:root, [data-theme], [data-context] {
+  --font-sans: "Jost Variable", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --surface: light-dark(white, #0f1017);
+  --surface-raised: light-dark(#f4f5f8, #191b26);
+  --fg: light-dark(#1f2130, #f4f5f8);
+  --fg-muted: light-dark(#555968, #b8bbcb);
+  --border: light-dark(#e2e4ec, #303345);
+  --accent: light-dark(#4e59c4, #b5b7ed);
+  --accent-fill: var(--accent);
+  --accent-fill-hover: light-dark(#39429d, #c8caf9);
+  --on-accent: light-dark(white, #0f1017);
+  --control-sm-base: 2.75rem;
+  --control-base: 2.75rem;
+}

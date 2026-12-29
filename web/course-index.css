@@ -1,16 +1,6 @@
-.library-heading, .course {
+.course {
   max-width: 50rem;
   margin-inline: auto;
-}
-
-.library-heading {
-  margin-block-end: var(--space-8);
-
-  h1 { margin: 0; font-size: var(--text-3xl); }
-  p { color: var(--fg-muted); margin-block: var(--space-2); }
-}
-
-.course {
   margin-block-end: var(--space-10);
 
   h2 { font-size: var(--text-xl); margin: 0; }

@@ -36,6 +36,20 @@ describe("reading without a session", () => {
     expect((await get("/scan/s/p01-c01")).headers.get("cache-control")).toContain("public");
   });
 
+  it("keeps chapter links within the course across interleaved and tied positions", async () => {
+    await env.DB.prepare(`INSERT INTO sources VALUES
+      ('before', 'Curso', 'Antes', 'A', '', NULL, 1, 98),
+      ('other', 'Otro', 'Otro', 'B', '', NULL, 1, 99),
+      ('z', 'Curso', 'Después', 'A', '', NULL, 1, 100)`).run();
+
+    const response = await get("/api/source?id=s");
+    expect(await response.json()).toMatchObject({
+      neighbours: { previous: { id: "before", title: "Antes" }, next: { id: "z", title: "Después" } },
+    });
+    const last = await get("/api/source?id=private", { cookie });
+    expect(await last.json()).toMatchObject({ neighbours: { previous: { id: "z" }, next: null } });
+  });
+
   it("asks for a session when the licence is not settled", async () => {
     expect((await get("/api/source?id=private")).status).toBe(401);
     expect((await get("/scan/private/p01-c01")).status).toBe(401);
@@ -99,7 +113,7 @@ describe("/api/library", () => {
   it("counts the chunks of each source that wait for review", async () => {
     await env.DB.prepare("UPDATE chunks SET proposal = '$m$' WHERE source = 's'").run();
     const { sources } = (await (await get("/api/library")).json()) as { sources: { id: string }[] };
-    expect(sources.find(({ id }) => id === "s")).toMatchObject({ open: 1, cover: "s/p01-c01" });
-    expect(sources.find(({ id }) => id === "landi-01")).toMatchObject({ open: 0, cover: null });
+    expect(sources.find(({ id }) => id === "s")).toMatchObject({ open: 1 });
+    expect(sources.find(({ id }) => id === "landi-01")).toMatchObject({ open: 0 });
   });
 });

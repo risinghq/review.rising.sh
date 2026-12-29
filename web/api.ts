@@ -1,4 +1,4 @@
-import type { Choice, ReadChunk, Settled, Source, SourceSummary, User } from "../src/contract.ts";
+import type { Chapter, Choice, Settled, SourceSummary, User } from "../src/contract.ts";
 
 export class ApiError extends Error {
   constructor(
@@ -26,7 +26,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const getUser = () => call<{ user: User | null }>("/api/me").then(({ user }) => user);
 export const getLibrary = () => call<{ sources: SourceSummary[] }>("/api/library").then(({ sources }) => sources);
 export const getSource = (id: string) =>
-  call<{ source: Source; chunks: ReadChunk[] }>(`/api/source?id=${encodeURIComponent(id)}`);
+  call<Chapter>(`/api/source?id=${encodeURIComponent(id)}`);
 
 export const sendReview = (chunk: string, text: string, choice: Choice) =>
   call<Settled>("/api/review", {

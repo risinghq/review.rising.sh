@@ -1,0 +1,23 @@
+.user {
+  max-width: 12ch;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width < 36rem) {
+  .site .user { display: none; }
+}
+
+.sign-in {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The kit centres an empty state's title, so what sits under it is centred too. */
+[data-slot="empty-actions"] .sign-in {
+  justify-items: center;
+  text-align: center;
+}
