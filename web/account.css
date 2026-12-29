@@ -1,14 +1,30 @@
-.user {
-  max-width: 12ch;
-  overflow: hidden;
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.account [data-slot="popover-trigger"] {
+  width: var(--control-base);
+  height: var(--control-base);
+  padding: 0;
+  border-radius: var(--radius-full);
 }
 
-@media (width < 36rem) {
-  .site .user { display: none; }
+.account [data-slot="avatar"] {
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+[data-slot="popover-content"]:has(.account-actions) {
+  width: min(15rem, var(--available-width));
+}
+
+.account-actions {
+  display: grid;
+
+  [role="alert"]:not(:empty) {
+    margin-bottom: var(--space-3);
+  }
+}
+
+.account-name {
+  overflow-wrap: anywhere;
 }
 
 .sign-in {
