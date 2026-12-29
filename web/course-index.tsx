@@ -1,11 +1,23 @@
 import "./course-index.css";
 
+import { EmptyState } from "@risinghq/ui/solid/elements";
 import { For, Show } from "solid-js";
 
 import type { SourceSummary } from "../src/contract.ts";
 import { chapterPath } from "./paths.ts";
 
-export function CourseIndex(props: { course: string; chapters: SourceSummary[] }) {
+export function CourseIndex(props: { sources: SourceSummary[] }) {
+  const courses = () => [...Map.groupBy(props.sources, (source) => source.course)];
+  return (
+    <div class="course-index">
+      <For each={courses()} fallback={<EmptyState title="Todavía no hay apuntes" />}>
+        {([course, chapters]) => <Course course={course} chapters={chapters} />}
+      </For>
+    </div>
+  );
+}
+
+function Course(props: { course: string; chapters: SourceSummary[] }) {
   const first = () => props.chapters[0]!;
   return (
     <section class="course">

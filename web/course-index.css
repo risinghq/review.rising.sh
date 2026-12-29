@@ -1,9 +1,11 @@
-.course {
-  max-width: 50rem;
-  margin-inline: auto;
-  margin-block-end: var(--space-10);
+.course-index {
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
 
-  h2 { font-size: var(--text-xl); margin: 0; }
+.course {
+  h2 { font-size: var(--text-xl); font-weight: 500; line-height: 1.2; margin: 0; }
 }
 
 .chapters {
@@ -31,7 +33,7 @@
       color: var(--fg-muted);
     }
 
-    span:first-child { flex: 1; }
+    span:first-child { flex: 1; font-weight: 500; line-height: 1.75; }
     span:last-child { color: var(--accent); }
 
     &:is(:hover, :focus-visible) {

@@ -1,6 +1,12 @@
 :root, [data-theme], [data-context] {
   --font-sans: "Jost Variable", system-ui, sans-serif;
   --font-display: var(--font-sans);
+  --text-3xl: 2rem;
+  --text-xl: 1.5rem;
+  --text-lead: 1.0625rem;
+  --leading-heading: 1.125;
+  --leading-body: 1.5;
+  --page-margin: clamp(1rem, 3vw, 2rem);
   --surface: light-dark(white, #0f1017);
   --surface-raised: light-dark(#f4f5f8, #191b26);
   --fg: light-dark(#1f2130, #f4f5f8);
