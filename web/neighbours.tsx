@@ -10,7 +10,7 @@ export function Neighbours(props: { links: ChapterLinks }) {
     <nav class="neighbours" aria-label="Capítulos">
       <Show when={props.links?.previous}>
         {(source) => (
-          <a href={chapterPath(source().id)}>
+          <a class="interface-link" href={chapterPath(source().id)}>
             <span>Anterior</span>
             {source().title}
           </a>
@@ -18,7 +18,7 @@ export function Neighbours(props: { links: ChapterLinks }) {
       </Show>
       <Show when={props.links?.next}>
         {(source) => (
-          <a class="next" href={chapterPath(source().id)}>
+          <a class="interface-link next" href={chapterPath(source().id)}>
             <span>Siguiente</span>
             {source().title}
           </a>
