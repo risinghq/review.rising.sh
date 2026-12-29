@@ -1,8 +1,21 @@
+import { SIGN_IN_PATH } from "../src/routes.ts";
+
 /** The page of a chapter. */
 export const chapterPath = (source: string) => `/leer/${source}`;
 
 /** The chapter a path shows, if it shows one. */
 export const chapterAt = (path: string) => /^\/leer\/([^/]+)$/.exec(path)?.[1];
+
+export function signInPath(from: string | URL) {
+  const path = readerReturn(typeof from === "string" ? from : from.pathname + from.search + from.hash);
+  return path === "/" ? SIGN_IN_PATH : SIGN_IN_PATH + "?volver=" + encodeURIComponent(path);
+}
+
+export function readerReturn(path: string | null) {
+  if (!path?.startsWith("/leer/")) return "/";
+  const target = new URL(path, "https://review.rising.sh");
+  return chapterAt(target.pathname) ? target.pathname + target.search + target.hash : "/";
+}
 
 /** A chunk within its chapter, open for a correction when `edit` is set. */
 export function chunkPath(chunk: string, edit = false) {

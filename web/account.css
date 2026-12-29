@@ -6,17 +6,29 @@
 }
 
 .account [data-slot="avatar"] {
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--text-sm);
   border-radius: var(--radius-full);
   background: var(--accent-soft);
   color: var(--accent);
 }
 
 [data-slot="popover-content"]:has(.account-actions) {
-  width: min(15rem, var(--available-width));
+  width: min(13rem, var(--available-width));
+  padding: var(--space-2);
+  gap: var(--space-2);
+  background: var(--surface);
 }
 
 .account-actions {
   display: grid;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+
+  button {
+    justify-content: start;
+  }
 
   [role="alert"]:not(:empty) {
     margin-bottom: var(--space-3);
@@ -24,16 +36,15 @@
 }
 
 .account-name {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
 
-.sign-in {
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* The kit centres an empty state's title, so what sits under it is centred too. */
-[data-slot="empty-actions"] .sign-in {
-  justify-items: center;
-  text-align: center;
+.logout-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  background: currentColor;
+  mask: url("@tabler/icons/outline/logout.svg") center / contain no-repeat;
 }

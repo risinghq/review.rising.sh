@@ -1,7 +1,7 @@
 import { createEffect, createSignal } from "solid-js";
 
 import { SIGN_IN_PATH, WORKER_FIRST } from "../src/routes.ts";
-import { movedTo } from "./paths.ts";
+import { movedTo, readerReturn } from "./paths.ts";
 
 const RETURN_KEY = "return";
 const [url, setUrl] = createSignal(new URL(location.href));
@@ -16,15 +16,19 @@ export function navigate(href: string, replace = false) {
 
 /** The Worker sends every sign-in back to "/", so the page keeps where it started. */
 export function rememberLocation(path: string) {
-  // A retry from the error page still returns to where the first attempt began.
-  if (location.pathname !== SIGN_IN_PATH) sessionStorage.setItem(RETURN_KEY, path);
+  sessionStorage.setItem(RETURN_KEY, readerReturn(path));
 }
 
 function takeRememberedLocation() {
-  if (location.pathname !== "/") return null;
+  const retry = location.pathname === SIGN_IN_PATH && url().searchParams.has("error");
+  if (location.pathname !== "/" && !retry) return null;
   const path = sessionStorage.getItem(RETURN_KEY);
   sessionStorage.removeItem(RETURN_KEY);
-  return path;
+  if (!path) return null;
+  if (!retry) return readerReturn(path);
+  const target = new URL(location.href);
+  target.searchParams.set("volver", readerReturn(path));
+  return target.pathname + target.search;
 }
 
 /** Runs once before the first render: follows an old link, or returns from a sign-in. */

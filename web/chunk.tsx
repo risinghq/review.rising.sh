@@ -1,13 +1,11 @@
 import "./chunk.css";
 
-import { Button } from "@risinghq/ui/solid/button";
+import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { Status, type Tone } from "@risinghq/ui/solid/elements";
-import { Dialog } from "@risinghq/ui/solid/overlay";
 import { createMemo, createSignal, Match, Show, Switch, untrack } from "solid-js";
 
 import { isOpen, type ReadChunk, type Settled, type User } from "../src/contract.ts";
-import { SignIn } from "./account.tsx";
-import { chunkPath } from "./paths.ts";
+import { chunkPath, signInPath } from "./paths.ts";
 import { type Reading, Review } from "./review.tsx";
 import { url } from "./router.ts";
 import { Scan } from "./scan.tsx";
@@ -53,7 +51,6 @@ export function Chunk(props: { chunk: ReadChunk; user: User | null; onChange: (c
   const [message, setMessage] = createSignal<string>();
   const pending = () => !!props.user && isPending(props.chunk, props.user);
   const mode = () => props.user ? asked() : "read";
-  const [prompt, setPrompt] = createSignal(() => linked() && !props.user);
 
   const focus = (selector: string) => {
     requestAnimationFrame(() => document.getElementById(anchor(props.chunk))?.querySelector<HTMLElement>(selector)?.focus());
@@ -82,9 +79,9 @@ export function Chunk(props: { chunk: ReadChunk; user: User | null; onChange: (c
             <Transcript text={props.chunk.text} />
             <div class="chunk-state">
               <Show when={props.user} fallback={
-                <Dialog trigger="Corregir" title="Entrar para corregir" open={prompt()} onOpenChange={setPrompt}>
-                  <SignIn from={chunkPath(props.chunk.id, true)} />
-                </Dialog>
+                <LinkButton href={signInPath(chunkPath(props.chunk.id, true))}>
+                  {linked() ? "Entrar para corregir" : "Corregir"}
+                </LinkButton>
               }>
                 <Button onClick={() => begin(correction())}>{pending() ? "Revisar" : "Corregir"}</Button>
               </Show>

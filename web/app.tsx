@@ -6,11 +6,11 @@ import { Site } from "@risinghq/ui/solid/shell";
 import { createMemo, Errored, lazy, Loading, Match, onSettled, Switch } from "solid-js";
 
 import { SIGN_IN_PATH } from "../src/routes.ts";
-import { SignIn, SignInPage } from "./account.tsx";
+import { SignInPage } from "./sign-in.tsx";
 import { ApiError, getSource, getUser } from "./api.ts";
 import { Library } from "./library.tsx";
 import { Header } from "./header.tsx";
-import { chapterAt } from "./paths.ts";
+import { chapterAt, signInPath } from "./paths.ts";
 import { startRouter, url } from "./router.ts";
 
 const Reader = lazy(() => import("./reader.tsx"), { export: "Reader" });
@@ -26,14 +26,14 @@ export function App() {
     <Site>
       <Header user={user()} />
       <main>
-        <Errored fallback={(error, reset) => <Failure error={error()} reset={reset} path={path()} />}>
+        <Errored fallback={(error, reset) => <Failure error={error()} reset={reset} />}>
           <Loading fallback={<Placeholder />} on={path()}>
             <Switch fallback={<NotFound />}>
               <Match when={path() === "/"}>
                 <Library />
               </Match>
               <Match when={path() === SIGN_IN_PATH}>
-                <SignInPage error={url().searchParams.get("error")} />
+                <SignInPage user={user()} />
               </Match>
               <Match when={source()}>
                 {(id) => {
@@ -63,7 +63,7 @@ const NotFound = () => (
   <EmptyState title="Esta página no existe" description="Puede que el enlace esté incompleto." actions={<LinkButton href="/">Ver los apuntes</LinkButton>} />
 );
 
-function Failure(props: { error: unknown; reset: () => void; path: string }) {
+function Failure(props: { error: unknown; reset: () => void }) {
   const status = () => (props.error instanceof ApiError ? props.error.status : undefined);
   return (
     <Switch
@@ -79,7 +79,11 @@ function Failure(props: { error: unknown; reset: () => void; path: string }) {
         <NotFound />
       </Match>
       <Match when={status() === 401}>
-        <EmptyState title="Estos apuntes aún no son públicos" description="Entra para leerlos y ayudar a revisarlos." actions={<SignIn from={props.path} />} />
+        <EmptyState
+          title="Estos apuntes aún no son públicos"
+          description="Entra para leerlos y ayudar a revisarlos."
+          actions={<LinkButton href={signInPath(url())}>Entrar</LinkButton>}
+        />
       </Match>
     </Switch>
   );
