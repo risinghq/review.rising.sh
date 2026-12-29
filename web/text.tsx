@@ -1,3 +1,5 @@
+import "./text.css";
+
 import katex from "katex";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 

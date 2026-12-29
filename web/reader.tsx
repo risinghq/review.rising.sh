@@ -1,116 +1,92 @@
 import "katex/dist/katex.min.css";
+import "./reader.css";
 
+import { Button } from "@risinghq/ui/solid/button";
 import { SegmentedControl } from "@risinghq/ui/solid/choice";
 import { EmptyState } from "@risinghq/ui/solid/elements";
-import { PageHeader } from "@risinghq/ui/solid/layout";
-import { Select } from "@risinghq/ui/solid/select";
-import { createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
-import { isOpen, type ReadChunk, type Source, type User } from "../src/contract.ts";
+import type { ReadChunk, Source, User } from "../src/contract.ts";
 import { getLibrary } from "./api.ts";
 import { Chunk, isPending } from "./chunk.tsx";
-import { chapterPath } from "./paths.ts";
-import { useTitle } from "./router.ts";
+import { chapterPath, chunkPath, pageAt, pagePath } from "./paths.ts";
+import { navigate, url, useTitle } from "./router.ts";
 
-type Filter = "all" | "open" | "checked";
+const views = [
+  { value: "both", label: "Comparar" },
+  { value: "scan", label: "Original" },
+  { value: "text", label: "Texto" },
+];
 
-const ids = (chunks: ReadChunk[]) => new Set(chunks.map((chunk) => chunk.id));
-
-/** A chapter: its scans and their texts, page by page. */
 export function Reader(props: { chapter: { source: Source; chunks: ReadChunk[] }; user: User | null }) {
-  const data = () => props.chapter;
-  useTitle(() => data().source.title);
+  const source = () => props.chapter.source;
+  const [chunks, setChunks] = createSignal(() => props.chapter.chunks);
+  const [view, setView] = createSignal("both");
+  const pages = () => [...new Set(props.chapter.chunks.map((chunk) => chunk.page))];
+  const page = () => pageAt(url(), props.chapter.chunks);
+  const pending = createMemo(() => chunks().filter((chunk) => isPending(chunk, props.user)));
+  useTitle(() => source().title);
 
-  const [chunks, setChunks] = createSignal(() => data().chunks);
-  const [filter, setFilter] = createSignal<Filter>(() => (data(), "all" as const));
-  // The filter applies when it is picked, so a chunk stays on the page after its own correction.
-  const [shown, setShown] = createSignal(() => ids(data().chunks));
-
-  const pages = createMemo(() => [
-    ...Map.groupBy(
-      chunks().filter((chunk) => shown().has(chunk.id)),
-      (chunk) => chunk.page,
-    ),
-  ]);
-  const pending = createMemo(() => chunks().filter((chunk) => isPending(chunk, props.user)).length);
-  const filters = createMemo((): { value: Filter; label: string }[] => [
-    { value: "all", label: "Todo" },
-    { value: "open", label: pending() ? `Por revisar ${pending()}` : "Por revisar" },
-    { value: "checked", label: "Revisado" },
-  ]);
-
-  const matches = (chunk: ReadChunk, value: Filter) => {
-    if (value === "all") return true;
-    return value === "open" ? isPending(chunk, props.user) : !isOpen(chunk);
-  };
-  const pick = (value: Filter) => {
-    setFilter(value);
-    setShown(ids(chunks().filter((chunk) => matches(chunk, value))));
-  };
   const replace = (changed: ReadChunk) =>
     setChunks((old) => old.map((chunk) => (chunk.id === changed.id ? changed : chunk)));
 
+  createEffect(() => url().hash, (hash) => {
+    if (!hash) return;
+    setView("both");
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  });
+
   return (
     <>
-      <PageHeader
-        title={data().source.title}
-        description={
-          <>
-            {data().source.course}, de <a href={data().source.url}>{data().source.author}</a>
-          </>
-        }
-      />
-      <div class="reader-bar">
-        <SegmentedControl
-          aria-label="Mostrar"
-          options={filters()}
-          value={filter()}
-          onValueChange={(value) => pick((value as Filter | null) ?? "all")}
-        />
-        <Select
-          aria-label="Ir a la página"
-          placeholder="Ir a la página"
-          options={pages().map(([page]) => ({ value: String(page), label: `Página ${page}` }))}
-          value={null}
-          onValueChange={(page) => document.getElementById(`pagina-${page}`)?.scrollIntoView()}
-        />
-      </div>
-      <For
-        each={pages()}
-        keyed={([page]) => page}
-        fallback={
-          <EmptyState
-            title={filter() === "open" ? "No queda nada pendiente" : "Aún no hay fragmentos revisados"}
-            description={filter() === "open" ? undefined : "Un fragmento queda revisado cuando dos personas coinciden."}
-          />
-        }
-      >
-        {(entry) => (
-          <section class="sheet" id={`pagina-${entry()[0]}`}>
-            <h2>Página {entry()[0]}</h2>
-            <For each={entry()[1]} keyed={(chunk) => chunk.id}>
-              {(chunk) => <Chunk chunk={chunk()} user={props.user} onChange={replace} />}
-            </For>
-          </section>
-        )}
-      </For>
-      {/* The chapter reads the same without its neighbours, so it neither waits for them nor fails with them. */}
+      <header class="chapter-heading">
+        <a href="/">← {source().course}</a>
+        <h1>{source().title}</h1>
+        <a class="muted" href={source().url}>{source().author}</a>
+        <Show when={pending()[0]}>
+          {(first) => <a class="pending" href={chunkPath(first().id, true)}>{pending().length} por revisar →</a>}
+        </Show>
+      </header>
+      <Show when={page()} fallback={<EmptyState title="Este capítulo aún no tiene páginas" />}>
+        <div class="reader-bar">
+          <Pager pages={pages()} page={page()!} source={source().id} />
+          <SegmentedControl aria-label="Vista" options={views} value={view()} onValueChange={(value) => setView(value ?? "both")} />
+        </div>
+        <section class="sheet" data-view={view()} id={`pagina-${page()}`} aria-label={`Página ${page()}`}>
+          <div class="column-headings" aria-hidden="true"><span>Manuscrito original</span><span>Transcripción</span></div>
+          <For each={chunks().filter((chunk) => chunk.page === page())} keyed={(chunk) => chunk.id}>
+            {(chunk) => <Chunk chunk={chunk()} user={props.user} onChange={replace} />}
+          </For>
+        </section>
+      </Show>
       <Errored fallback={null}>
         <Loading>
-          <Neighbours id={data().source.id} />
+          <Neighbours id={source().id} />
         </Loading>
       </Errored>
-      <ScrollToHash />
     </>
   );
 }
 
-/** The browser looks for the hash before the chunks arrive, so the reader looks again. */
-function ScrollToHash() {
-  onSettled(() => {
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  });
-  return null;
+function Pager(props: { pages: number[]; page: number; source: string }) {
+  const index = () => props.pages.indexOf(props.page);
+  const go = (page: number | undefined) => {
+    if (page === undefined || page === props.page) return;
+    navigate(pagePath(props.source, page));
+  };
+
+  return (
+    <nav class="pager" aria-label="Páginas">
+      <Button variant="ghost" aria-label="Página anterior" focusableWhenDisabled disabled={index() === 0} onClick={() => go(props.pages[index() - 1])}>←</Button>
+      <select aria-label="Ir a la página" onChange={(event) => go(Number(event.currentTarget.value))}>
+        <For each={props.pages}>
+          {(number) => <option value={number} selected={number === props.page}>Página {number}</option>}
+        </For>
+      </select>
+      <span class="muted" aria-live="polite">{index() + 1} / {props.pages.length}</span>
+      <Button variant="ghost" aria-label="Página siguiente" focusableWhenDisabled disabled={index() === props.pages.length - 1} onClick={() => go(props.pages[index() + 1])}>→</Button>
+    </nav>
+  );
 }
 
 function Neighbours(props: { id: string }) {

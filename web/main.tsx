@@ -1,7 +1,6 @@
 import "@risinghq/ui/theme.css";
 import "@risinghq/ui/theme/components.css";
-import "@fontsource-variable/source-serif-4";
-import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource-variable/jost";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./app.css";
 
