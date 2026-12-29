@@ -1,8 +1,12 @@
 .library-heading {
-  max-width: 50rem;
-  margin-inline: auto;
   margin-block-end: var(--space-8);
 
-  h1 { margin: 0; font-size: var(--text-3xl); }
-  p { color: var(--fg-muted); margin-block: var(--space-2); }
+  h1 { margin: 0; font-size: var(--text-3xl); font-weight: 500; }
+  p {
+    max-width: 35rem;
+    color: var(--fg-muted);
+    margin-block: var(--space-2);
+    font-size: var(--text-lead);
+    line-height: 1.6;
+  }
 }

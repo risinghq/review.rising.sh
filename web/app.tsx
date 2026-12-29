@@ -2,15 +2,14 @@ import "./app.css";
 
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
 import { EmptyState, Skeleton } from "@risinghq/ui/solid/elements";
-import { Site, SiteHeader } from "@risinghq/ui/solid/shell";
-import { centreOf, getScheme, setScheme } from "@risinghq/ui/theme/prefs";
+import { Site } from "@risinghq/ui/solid/shell";
 import { createMemo, Errored, lazy, Loading, Match, onSettled, Switch } from "solid-js";
 
 import { SIGN_IN_PATH } from "../src/routes.ts";
-import { Account, SignIn, SignInPage } from "./account.tsx";
+import { SignIn, SignInPage } from "./account.tsx";
 import { ApiError, getSource, getUser } from "./api.ts";
 import { Library } from "./library.tsx";
-import { Logo } from "./logo.tsx";
+import { Header } from "./header.tsx";
 import { chapterAt } from "./paths.ts";
 import { startRouter, url } from "./router.ts";
 
@@ -25,17 +24,7 @@ export function App() {
 
   return (
     <Site>
-      <SiteHeader
-        logo={<Logo />}
-        actions={
-          <>
-            <Scheme />
-            <Loading>
-              <Account user={user()} />
-            </Loading>
-          </>
-        }
-      />
+      <Header user={user()} />
       <main>
         <Errored fallback={(error, reset) => <Failure error={error()} reset={reset} path={path()} />}>
           <Loading fallback={<Placeholder />} on={path()}>
@@ -57,23 +46,6 @@ export function App() {
         </Errored>
       </main>
     </Site>
-  );
-}
-
-function Scheme() {
-  return (
-    <Button
-      size="sm"
-      variant="ghost"
-      class="scheme"
-      aria-label="Cambiar entre claro y oscuro"
-      onClick={(event) => setScheme(getScheme() === "dark" ? "light" : "dark", centreOf(event.currentTarget))}
-    >
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" />
-      </svg>
-    </Button>
   );
 }
 

@@ -14,7 +14,7 @@
 }
 
 .sheet:not([data-view="both"]) {
-  max-width: 48rem;
+  max-width: var(--page-narrow);
   margin-inline: auto;
 
   .column-headings { display: none; }
