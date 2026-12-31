@@ -53,7 +53,12 @@ export function Chunk(props: { chunk: ReadChunk; user: User | null; onChange: (c
   const mode = () => props.user ? asked() : "read";
 
   const focus = (selector: string) => {
-    requestAnimationFrame(() => document.getElementById(anchor(props.chunk))?.querySelector<HTMLElement>(selector)?.focus());
+    requestAnimationFrame(() => {
+      const target = document.getElementById(anchor(props.chunk))?.querySelector<HTMLElement>(selector);
+      target?.focus();
+      // Focus alone stops at the caret and can leave the send button below the screen.
+      target?.closest(".review")?.querySelector(".actions")?.scrollIntoView({ block: "nearest" });
+    });
   };
   const close = () => {
     setAsked("read");

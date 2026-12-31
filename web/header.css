@@ -1,4 +1,4 @@
-.site-header {
+.ui-site-header {
   background: var(--surface);
 
   [data-scheme-toggle] svg {
