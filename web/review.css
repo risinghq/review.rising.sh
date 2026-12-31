@@ -22,7 +22,12 @@
   border-block-start: 1px solid var(--border);
 }
 
+.editor + .actions {
+  scroll-margin-block-end: var(--space-5);
+}
+
 .editor textarea {
   min-height: 12rem;
+  max-height: 60svh;
   font-family: var(--font-mono);
 }

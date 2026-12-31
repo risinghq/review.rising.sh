@@ -1,4 +1,4 @@
-.site > main {
+.ui-site > main {
   width: 100%;
   max-width: var(--page-width);
   min-height: calc(100dvh - var(--header-height));
@@ -7,7 +7,7 @@
 }
 
 @media (width < 36rem) {
-  .site > main { padding-block-start: var(--space-4); }
+  .ui-site > main { padding-block-start: var(--space-4); }
 }
 
 .placeholder {

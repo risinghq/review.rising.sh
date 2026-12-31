@@ -2,7 +2,7 @@ import "./account.css";
 
 import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button, LinkButton } from "@risinghq/ui/solid/button";
-import { Popover } from "@risinghq/ui/solid/overlay";
+import { Popover } from "@risinghq/ui/solid/popover";
 import { createSignal, Show } from "solid-js";
 
 import type { User } from "../src/contract.ts";
@@ -40,7 +40,7 @@ export function Account(props: { user: User | null }) {
           >
             <div class="account-actions">
               <span role="alert">{error()}</span>
-              <Button variant="ghost" pendingAnnouncement="Saliendo…" onClick={leave}>
+              <Button variant="ghost" pendingLabel="Saliendo…" onClick={leave}>
                 <span class="logout-icon" aria-hidden="true" />
                 Cerrar sesión
               </Button>
