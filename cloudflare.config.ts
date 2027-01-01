@@ -14,7 +14,9 @@ export default defineConfig({
     entrypoint,
     observability: {
       enabled: true,
+      redactQueryString: true,
       logs: { enabled: true, invocationLogs: false },
+      issues: { enabled: true },
     },
     assets: { runWorkerFirst: WORKER_FIRST, notFoundHandling: "single-page-application" },
     // Hourly: open a pull request with the chunks checked since the last one.
